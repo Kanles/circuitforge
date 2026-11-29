@@ -58,10 +58,42 @@ const BUDGETS = [
     maxRawKb: 85,
     maxGzipKb: 28,
   },
+  {
+    name: 'Editor CSS (EditorPage-*.css)',
+    match: /^EditorPage-.*\.css$/,
+    maxRawKb: 45,
+    maxGzipKb: 12,
+  },
+  {
+    name: 'State Vendor (state-vendor-*.js)',
+    match: /^state-vendor-.*\.js$/,
+    maxRawKb: 20,
+    maxGzipKb: 7,
+  },
+  {
+    name: 'Domain Catalog (domain-catalog-*.js)',
+    match: /^domain-catalog-.*\.js$/,
+    maxRawKb: 55,
+    maxGzipKb: 16,
+  },
+  {
+    name: 'Domain ERC (domain-erc-*.js)',
+    match: /^domain-erc-.*\.js$/,
+    maxRawKb: 30,
+    maxGzipKb: 10,
+  },
+  {
+    name: 'SPICE & Solver (spice-solver-*.js)',
+    match: /^spice-solver-.*\.js$/,
+    maxRawKb: 45,
+    maxGzipKb: 15,
+  },
 ]
 
-const UNKNOWN_CHUNK_MAX_RAW_KB = 650
-const UNKNOWN_CHUNK_MAX_GZIP_KB = 175
+const UNKNOWN_CHUNK_MAX_RAW_KB = 80
+const UNKNOWN_CHUNK_MAX_GZIP_KB = 25
+const UNKNOWN_CSS_MAX_RAW_KB = 25
+const UNKNOWN_CSS_MAX_GZIP_KB = 8
 const INITIAL_CRITICAL_BUDGET_GZIP_KB = 200
 
 function readCriticalHtmlGzip() {
@@ -82,6 +114,7 @@ function isCriticalAsset(file) {
   return (
     /^index-.*\.js$/.test(file) ||
     /^index-.*\.css$/.test(file) ||
+    /^rolldown-runtime-.*\.js$/.test(file) ||
     /^react-.*\.js$/.test(file) ||
     /^router-.*\.js$/.test(file)
   )
@@ -96,8 +129,9 @@ function inspectAssetFile(file) {
   const gzipKb = gzipBytes / 1024
 
   const matched = BUDGETS.find((b) => b.match.test(file))
-  const maxRawKb = matched ? matched.maxRawKb : UNKNOWN_CHUNK_MAX_RAW_KB
-  const maxGzipKb = matched ? matched.maxGzipKb : UNKNOWN_CHUNK_MAX_GZIP_KB
+  const isCss = file.endsWith('.css')
+  const maxRawKb = matched ? matched.maxRawKb : isCss ? UNKNOWN_CSS_MAX_RAW_KB : UNKNOWN_CHUNK_MAX_RAW_KB
+  const maxGzipKb = matched ? matched.maxGzipKb : isCss ? UNKNOWN_CSS_MAX_GZIP_KB : UNKNOWN_CHUNK_MAX_GZIP_KB
 
   return {
     file,

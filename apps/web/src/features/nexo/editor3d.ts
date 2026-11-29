@@ -4,7 +4,7 @@ import {
   type Component,
   type ParamValue,
   type PinEndpoint,
-  type Project,
+  type Rotation,
 } from '@circuitforge/netlist'
 import type { SolverResult } from '@circuitforge/solver'
 import * as THREE from 'three'
@@ -13,11 +13,19 @@ import { playMechanicalClick } from './audioFeedback'
 import { frameCameraBounds } from './cameraFraming'
 import { isEditableType } from './capabilities'
 import { pickBreadboardContact } from './contactPicking'
-import { worldToProject } from './editorProjection'
+import {
+  isProjectPositionFree,
+  projectRotationToWorld,
+  projectToWorld,
+  worldToProject,
+} from './editorProjection'
 import { resolveInstancePose } from './instancePose'
 import { createProjectModel, type ProjectModel } from './models'
 import { createMountedGeometry, type MountedGeometry } from './mountedGeometry'
 import type { ProjectSnapshot } from './projectController'
+import { projectWireConnections } from './wireConnections'
+
+export { projectWireConnections }
 
 interface ProjectLayerOptions {
   scene: THREE.Scene
@@ -26,6 +34,7 @@ interface ProjectLayerOptions {
   controls: OrbitControls
   invalidate: () => void
   onSelect: (id: string | null) => void
+  onSelectWire?: (wireId: string | null) => void
   onPin: (endpoint: PinEndpoint) => void
   onDragStart: (id: string) => void
   onDragPreview: (position: { x: number; y: number }) => void
@@ -35,11 +44,23 @@ interface ProjectLayerOptions {
   onUpdateParameter?: ((componentId: string, key: string, value: ParamValue) => void) | undefined
 }
 
+export interface PlacementPreviewResult {
+  position: { x: number; y: number }
+  valid: boolean
+}
+
 export interface ProjectLayer {
   update(snapshot: ProjectSnapshot): void
   updateSimulation(result: SolverResult | null): void
   setActive(active: boolean): void
   cancelGesture(): void
+  screenToProject(clientX: number, clientY: number): { x: number; y: number } | null
+  setPlacementPreview(
+    typeId: string | null,
+    clientX?: number,
+    clientY?: number,
+    rotation?: Rotation,
+  ): PlacementPreviewResult | null
   bounds(id?: string): THREE.Box3
   frameProject(): void
   locate(id: string): void
@@ -98,43 +119,6 @@ export function resolveComponentPick(hits: readonly ComponentPickHit[]): {
   return { componentId, pin: terminal?.object.userData.pinEndpoint ?? null }
 }
 
-/** Physical cables are authoritative; conductive net membership is not a cable route. */
-export function projectWireConnections(project: Project): {
-  id: string
-  from: PinEndpoint
-  to: PinEndpoint
-}[] {
-  if (project.wires !== undefined) return project.wires
-  const connections: { id: string; from: PinEndpoint; to: PinEndpoint }[] = []
-  for (const net of [...project.nets].sort((a, b) => compare(a.id, b.id))) {
-    const endpoints = [...net.pins].sort(
-      (a, b) => compare(a.componentId, b.componentId) || compare(a.pinId, b.pinId),
-    )
-    const unique = endpoints.filter(
-      (pin, index) =>
-        index === 0 ||
-        pin.componentId !== endpoints[index - 1]?.componentId ||
-        pin.pinId !== endpoints[index - 1]?.pinId,
-    )
-    const from = unique[0]
-    if (!from) continue
-    for (const to of unique.slice(1)) {
-      const component = project.components.find((item) => item.id === from.componentId)
-      const fromGroup = BREADBOARD_CONTACTS.find((contact) => contact.pinId === from.pinId)?.groupId
-      const toGroup = BREADBOARD_CONTACTS.find((contact) => contact.pinId === to.pinId)?.groupId
-      if (
-        component?.typeId === BREADBOARD_TYPE_ID &&
-        from.componentId === to.componentId &&
-        fromGroup !== undefined &&
-        fromGroup === toGroup
-      )
-        continue
-      connections.push({ id: net.id, from, to })
-    }
-  }
-  return connections
-}
-
 /** Owned project geometry and gestures only; the host retains its renderer and controls. */
 export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
   const { scene, camera, canvas, controls, invalidate } = options
@@ -169,6 +153,13 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
     colorWrite: false,
   })
   const wireMaterial = new THREE.MeshStandardMaterial({ color: '#c98454', roughness: 0.48 })
+  const selectedWireMaterial = new THREE.MeshStandardMaterial({
+    color: '#f59e0b',
+    roughness: 0.35,
+    emissive: '#f59e0b',
+    emissiveIntensity: 0.35,
+  })
+  let selectedWireId: string | null = null
   // At most one conductive strip is emphasized, in one draw call and without animation.
   const contactGeometry = new THREE.RingGeometry(0.035, 0.063, 16)
   contactGeometry.rotateX(-Math.PI / 2)
@@ -240,21 +231,67 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
   let gesture: Gesture | null = null
   let wireSignature = ''
 
-  function setRay(event: PointerEvent): boolean {
+  function setRayCoords(clientX: number, clientY: number): boolean {
     const bounds = canvas.getBoundingClientRect()
     if (!bounds.width || !bounds.height) return false
     pointer.set(
-      ((event.clientX - bounds.left) / bounds.width) * 2 - 1,
-      (-(event.clientY - bounds.top) / bounds.height) * 2 + 1,
+      ((clientX - bounds.left) / bounds.width) * 2 - 1,
+      (-(clientY - bounds.top) / bounds.height) * 2 + 1,
     )
     camera.updateMatrixWorld()
     raycaster.setFromCamera(pointer, camera)
     return true
   }
 
-  function planePoint(event: PointerEvent): THREE.Vector3 | null {
-    if (!setRay(event)) return null
+  function setRay(event: PointerEvent): boolean {
+    return setRayCoords(event.clientX, event.clientY)
+  }
+
+  function planePointCoords(clientX: number, clientY: number): THREE.Vector3 | null {
+    if (!setRayCoords(clientX, clientY)) return null
     return raycaster.ray.intersectPlane(ground, new THREE.Vector3())
+  }
+
+  function planePoint(event: PointerEvent): THREE.Vector3 | null {
+    return planePointCoords(event.clientX, event.clientY)
+  }
+
+  const ghostRoot = new THREE.Group()
+  ghostRoot.visible = false
+  root.add(ghostRoot)
+  const ghostValidMat = new THREE.MeshStandardMaterial({
+    color: '#10b981',
+    emissive: '#059669',
+    emissiveIntensity: 0.35,
+    transparent: true,
+    opacity: 0.55,
+    depthWrite: false,
+  })
+  const ghostInvalidMat = new THREE.MeshStandardMaterial({
+    color: '#ef4444',
+    emissive: '#dc2626',
+    emissiveIntensity: 0.35,
+    transparent: true,
+    opacity: 0.55,
+    depthWrite: false,
+  })
+  let ghostModel: ProjectModel | null = null
+  let ghostTypeId: string | null = null
+  let ghostSignature = ''
+
+  function clearPlacementGhost() {
+    if (ghostModel) {
+      ghostRoot.remove(ghostModel.group)
+      ghostModel.dispose()
+      ghostModel = null
+      ghostTypeId = null
+    }
+    if (ghostRoot.visible || snapRingMesh.visible) {
+      ghostRoot.visible = false
+      snapRingMesh.visible = false
+      ghostSignature = ''
+      invalidate()
+    }
   }
 
   function pick(event: PointerEvent): { componentId: string; pin: PinEndpoint | null } | null {
@@ -404,7 +441,10 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
         new THREE.Vector3(to.x, lift, to.z),
         to,
       )
-      const wire = new THREE.Mesh(new THREE.TubeGeometry(curve, 32, 0.035, 7, false), wireMaterial)
+      const wire = new THREE.Mesh(
+        new THREE.TubeGeometry(curve, 32, 0.035, 7, false),
+        selectedWireId === netId ? selectedWireMaterial : wireMaterial,
+      )
       wire.name = `Cable ilustrativo · ${netId}`
       wire.userData.wireId = netId
       wire.castShadow = true
@@ -527,13 +567,36 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
     refreshGeometry()
   }
 
+  function pickWire(event: PointerEvent): string | null {
+    if (!setRay(event)) return null
+    root.updateWorldMatrix(true, true)
+    const wireHits = raycaster.intersectObjects(wiresRoot.children, false)
+    const first = wireHits[0]?.object
+    return first && typeof first.userData.wireId === 'string' ? first.userData.wireId : null
+  }
+
+  function applyWireHighlight(wireId: string | null) {
+    selectedWireId = wireId
+    for (const child of wiresRoot.children) {
+      if (child instanceof THREE.Mesh) {
+        child.material = child.userData.wireId === wireId ? selectedWireMaterial : wireMaterial
+      }
+    }
+    invalidate()
+  }
+
   function pointerDown(event: PointerEvent) {
     if (!active || disposed || gesture || event.button !== 0 || !event.isPrimary) return
     const hit = pick(event)
     if (!hit) {
+      const wireId = pickWire(event)
+      applyWireHighlight(wireId)
+      options.onSelectWire?.(wireId)
       options.onSelect(null)
       return // A blank canvas still belongs to OrbitControls.
     }
+    applyWireHighlight(null)
+    options.onSelectWire?.(null)
     const entry = models.get(hit.componentId)
     const point = planePoint(event)
     if (!entry || !point) return
@@ -855,6 +918,59 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
       invalidate()
     },
     cancelGesture,
+    screenToProject(clientX, clientY) {
+      if (disposed || !active) return null
+      const hit = planePointCoords(clientX, clientY)
+      return hit ? worldToProject(hit) : null
+    },
+    setPlacementPreview(typeId, clientX, clientY, rotation = 0) {
+      if (disposed || !active || !typeId || clientX === undefined || clientY === undefined) {
+        clearPlacementGhost()
+        return null
+      }
+      const hit = planePointCoords(clientX, clientY)
+      if (!hit) {
+        clearPlacementGhost()
+        return null
+      }
+      const position = worldToProject(hit)
+      const valid = isProjectPositionFree(
+        snapshot?.project.components ?? [],
+        typeId,
+        position,
+        rotation,
+      )
+      if (ghostTypeId !== typeId) {
+        if (ghostModel) {
+          ghostRoot.remove(ghostModel.group)
+          ghostModel.dispose()
+        }
+        ghostModel = createProjectModel(typeId)
+        ghostTypeId = typeId
+        ghostModel.group.traverse((child) => {
+          child.raycast = () => {}
+          if (child instanceof THREE.Mesh) child.castShadow = false
+        })
+        ghostRoot.add(ghostModel.group)
+      }
+      const nextSig = `${typeId}:${position.x}:${position.y}:${rotation}:${valid}`
+      if (nextSig !== ghostSignature && ghostModel) {
+        ghostSignature = nextSig
+        const worldPos = projectToWorld(position)
+        ghostModel.group.position.set(worldPos.x, 0.02, worldPos.z)
+        ghostModel.group.rotation.y = projectRotationToWorld(rotation)
+        const ghostMat = valid ? ghostValidMat : ghostInvalidMat
+        ghostModel.group.traverse((child) => {
+          if (child instanceof THREE.Mesh) child.material = ghostMat
+        })
+        snapRingMesh.position.set(worldPos.x, 0.015, worldPos.z)
+        snapRingMaterial.color.set(valid ? '#10b981' : '#ef4444')
+        snapRingMesh.visible = true
+        ghostRoot.visible = true
+        invalidate()
+      }
+      return { position, valid }
+    },
     bounds,
     frameProject() {
       if (disposed || !active) return
@@ -889,6 +1005,7 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
       markerMaterial.dispose()
       hitMaterial.dispose()
       wireMaterial.dispose()
+      selectedWireMaterial.dispose()
       contactHighlight.dispose()
       contactGeometry.dispose()
       contactMaterial.dispose()
@@ -900,6 +1017,9 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
       activeWireMesh?.geometry.dispose()
       snapRingGeometry.dispose()
       snapRingMaterial.dispose()
+      clearPlacementGhost()
+      ghostValidMat.dispose()
+      ghostInvalidMat.dispose()
       snapshot = null
     },
   }

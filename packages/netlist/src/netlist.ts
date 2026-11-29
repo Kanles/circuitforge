@@ -28,6 +28,7 @@ export function createEmptyProject(id: string, name: string): Project {
     mounts: [],
     nextNetSeq: 1,
     nextWireSeq: 1,
+    nextComponentSeq: {},
     metadata: { createdAt, updatedAt: createdAt, author: '' },
   }
 }

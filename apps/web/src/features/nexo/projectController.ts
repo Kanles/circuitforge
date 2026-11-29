@@ -137,14 +137,14 @@ export function createProjectController(
   return {
     getSnapshot: (): ProjectSnapshot => snapshot,
 
-    add(typeId: string, position?: CanvasPosition): string | null {
+    add(typeId: string, position?: CanvasPosition, rotation: Rotation = 0): string | null {
       if (disposed || !isEditableType(typeId)) return null
       const target =
         position ?? findProjectPosition(useEditorStore.getState().project.components, typeId)
       if (!finitePosition(target)) return null
       return batch(() => {
         preview = null
-        return useEditorStore.getState().addComponent(typeId, target)
+        return useEditorStore.getState().addComponent(typeId, target, rotation)
       })
     },
 

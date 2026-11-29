@@ -10,6 +10,8 @@ export interface EditorFloatingDockProps {
   cameraView: 'perspective' | 'top'
   onPerspectiveClick: () => void
   onTopClick: () => void
+  projectionMode?: 'perspective' | 'orthographic' | undefined
+  onToggleProjection?: (() => void) | undefined
   onFrameClick: () => void
   onResetClick: () => void
 }
@@ -18,6 +20,8 @@ const EditorFloatingDockComponent: React.FC<EditorFloatingDockProps> = ({
   cameraView,
   onPerspectiveClick,
   onTopClick,
+  projectionMode = 'perspective',
+  onToggleProjection,
   onFrameClick,
   onResetClick,
 }) => {
@@ -61,6 +65,21 @@ const EditorFloatingDockComponent: React.FC<EditorFloatingDockProps> = ({
           </svg>
           <span>Cenital</span>
         </button>
+
+        {onToggleProjection && (
+          <button
+            type="button"
+            className="nx-hud-dock-btn"
+            aria-pressed={projectionMode === 'orthographic'}
+            onClick={() => {
+              useNexoSession.getState().continueWork()
+              onToggleProjection()
+            }}
+            title="Alternar proyección Ortográfica / Perspectiva"
+          >
+            <span>{projectionMode === 'orthographic' ? 'Orto' : 'Persp'}</span>
+          </button>
+        )}
 
         <div className="nx-hud-dock-divider" />
 

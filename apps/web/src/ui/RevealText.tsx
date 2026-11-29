@@ -107,7 +107,7 @@ export function RevealText({
             <span
               // biome-ignore lint/suspicious/noArrayIndexKey: la posición de la palabra es su identidad estable; el texto nunca se reordena
               key={wordIndex}
-              className="inline-block whitespace-nowrap"
+              style={{ display: 'inline-block', whiteSpace: 'nowrap' }}
             >
               {letters}
               {wordIndex < words.length - 1 && <span>&nbsp;</span>}

@@ -3,6 +3,13 @@ import { Link } from 'react-router-dom'
 import type { SceneAPI } from '@/features/nexo/NexoScene'
 import { RevealText } from '@/ui/RevealText'
 
+const QUICK_TEMPLATES = [
+  { id: 'voltage-divider-12v', label: 'Divisor 12 V' },
+  { id: 'led-resistor-5v', label: 'LED + 220 Ω' },
+  { id: 'sensor-divider-ldr', label: 'Sensor LDR' },
+  { id: 'relay-spdt-switch', label: 'Relé SPDT' },
+] as const
+
 const NexoScene = lazy(() =>
   import('@/features/nexo/NexoScene').then((module) => ({ default: module.NexoScene })),
 )
@@ -54,11 +61,6 @@ export function LandingPage() {
           <div className="nx-feature-chip" style={{ width: 'fit-content', marginBottom: '16px' }}>
             <span className="nx-hud-badge-dot" />
             <span>Laboratorio 3D en vivo</span>
-            <span className="nx-ios-dots">
-              <span className="nx-dot nx-dot--blue" />
-              <span className="nx-dot nx-dot--green" />
-              <span className="nx-dot nx-dot--amber" />
-            </span>
           </div>
 
           <RevealText as="h1" text="Cada componente cuenta." className="nx-hero-title" />
@@ -100,53 +102,30 @@ export function LandingPage() {
             </Link>
           </div>
 
-          <div className="nx-hero-features">
-            <div className="nx-feature-chip">
-              <svg
-                viewBox="0 0 16 16"
-                width="12"
-                height="12"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                aria-hidden="true"
+          <div
+            style={{
+              position: 'relative',
+              zIndex: 5,
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              gap: '6px',
+              marginTop: '10px',
+            }}
+          >
+            <span style={{ fontSize: '12px', color: 'var(--cf-text-secondary)', fontWeight: 600 }}>
+              Plantillas 1 clic:
+            </span>
+            {QUICK_TEMPLATES.map((tpl) => (
+              <Link
+                key={tpl.id}
+                className="nx-button"
+                style={{ minHeight: '28px', padding: '3px 10px', fontSize: '12px' }}
+                to={`/editor?tpl=${tpl.id}`}
               >
-                <circle cx="8" cy="8" r="6" />
-                <path d="M5 8l2 2 4-4" />
-              </svg>
-              <span>73 componentes</span>
-            </div>
-            <div className="nx-feature-chip">
-              <svg
-                viewBox="0 0 16 16"
-                width="12"
-                height="12"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                aria-hidden="true"
-              >
-                <path d="M8 2v12M2 8h12" />
-              </svg>
-              <span>Reglas ERC en vivo</span>
-            </div>
-            <div className="nx-feature-chip">
-              <svg
-                viewBox="0 0 16 16"
-                width="12"
-                height="12"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                aria-hidden="true"
-              >
-                <path d="M3 4h10M3 8h10M3 12h6" />
-              </svg>
-              <span>Exportación C++</span>
-            </div>
-            <div className="nx-feature-chip">
-              <span>Sin instalación</span>
-            </div>
+                {tpl.label}
+              </Link>
+            ))}
           </div>
         </div>
 
@@ -281,8 +260,9 @@ export function LandingPage() {
             digital. Ensambla sobre protoboard, verifica tensiones y exporta esquemas sin tocar un
             soldador.
           </p>
+        </div>
 
-          <div className="nx-pillars-grid">
+        <div className="nx-pillars-grid">
             <article className="nx-pillar-card">
               <div className="nx-pillar-icon" aria-hidden="true">
                 <svg
@@ -377,7 +357,6 @@ export function LandingPage() {
               <span aria-hidden="true">→</span>
             </Link>
           </div>
-        </div>
       </section>
 
       {/* ── FOOTER DE IDENTIDAD ─────────────────────────────────────── */}

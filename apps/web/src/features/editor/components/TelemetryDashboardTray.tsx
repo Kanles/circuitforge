@@ -257,7 +257,20 @@ const TelemetryDetailsSection: React.FC<TelemetryDetailsSectionProps> = memo(
       <div className="nx-telemetry-details">
         {wiringError && (
           <div className="nx-telemetry-alert error">
-            <span className="alert-icon">⚠️</span>
+            <span className="alert-icon" aria-hidden="true">
+              <svg
+                viewBox="0 0 20 20"
+                width="16"
+                height="16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                aria-hidden="true"
+              >
+                <path d="M10 3L2 17h16L10 3z" />
+                <path d="M10 8v4M10 14.5h.01" />
+              </svg>
+            </span>
             <div className="alert-content">
               <strong>Error de conexión en vivo:</strong>
               <span>{wiringError}</span>
@@ -305,6 +318,7 @@ const TelemetryDashboardTrayComponent: React.FC<TelemetryDashboardTrayProps> = (
   const isSolving = useSimulationStore((s) => s.isSolving)
   const storeMetrics = useSimulationStore((s) => s.metrics)
   const metrics = propMetrics ?? storeMetrics
+  const simResult = useSimulationStore((s) => s.result)
   const simError = useSimulationStore((s) => s.error)
   const durationMs = useSimulationStore((s) => s.durationMs)
   const storeViolations = useErcStore((s) => s.violations)
@@ -319,7 +333,7 @@ const TelemetryDashboardTrayComponent: React.FC<TelemetryDashboardTrayProps> = (
   const headerStatus = getHeaderStatus(simError, hasErrors, isSimRunning)
 
   return (
-    <div className={`nx-telemetry-tray ${open ? 'expanded' : ''}`}>
+    <div id="telemetry-tray" className={`nx-telemetry-tray ${open ? 'expanded' : ''}`}>
       <TelemetryHeader
         status={headerStatus}
         isSimRunning={isSimRunning}
@@ -361,13 +375,45 @@ const TelemetryDashboardTrayComponent: React.FC<TelemetryDashboardTrayProps> = (
         />
       </div>
 
-      {/* Sección Expandible con Violaciones ERC Detalladas */}
+      {/* Sección Expandible con Violaciones ERC Detalladas + Tabla .op */}
       {open && (
-        <TelemetryDetailsSection
-          violations={violations}
-          wiringError={wiringError}
-          onSelectComponent={onSelectComponent}
-        />
+        <>
+          <TelemetryDetailsSection
+            violations={violations}
+            wiringError={wiringError}
+            onSelectComponent={onSelectComponent}
+          />
+          {simResult?.ok && (
+            <section className="cf-op-table-wrap" aria-label="Punto de operación DC (.op)">
+              <div className="cf-op-col">
+                <h4>Tensiones de nodo (.op)</h4>
+                <table className="cf-op-table">
+                  <tbody>
+                    {Object.entries(simResult.voltages).map(([net, v]) => (
+                      <tr key={net}>
+                        <th>V({net})</th>
+                        <td>{v.toFixed(3)} V</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="cf-op-col">
+                <h4>Corrientes de rama (.op)</h4>
+                <table className="cf-op-table">
+                  <tbody>
+                    {Object.entries(simResult.currents).map(([branch, i]) => (
+                      <tr key={branch}>
+                        <th>I({branch})</th>
+                        <td>{(i * 1000).toFixed(2)} mA</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
+        </>
       )}
     </div>
   )

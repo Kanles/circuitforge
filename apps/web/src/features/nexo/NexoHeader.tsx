@@ -28,11 +28,8 @@ export function NexoHeader() {
             Proyectos
           </NavLink>
         </nav>
-        <Link className="nx-button nx-button-primary nx-header-action cf-btn__roll" to="/editor">
-          <span className="cf-btn__text">Abrir laboratorio</span>
-          <span className="cf-btn__text" aria-hidden="true">
-            Entrar al Lab 3D
-          </span>
+        <Link className="nx-button nx-button-primary nx-header-action" to="/editor">
+          Abrir laboratorio
         </Link>
       </div>
     </header>

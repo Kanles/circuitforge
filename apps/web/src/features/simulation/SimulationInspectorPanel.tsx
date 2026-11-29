@@ -7,6 +7,7 @@
 
 import type { Component, Project } from '@circuitforge/netlist'
 import type { FC } from 'react'
+import { IconWarningTriangle } from '@/ui/TechnicalIcons'
 import { useSimulationStore } from './useSimulationStore'
 
 interface SimulationInspectorPanelProps {
@@ -16,21 +17,21 @@ interface SimulationInspectorPanelProps {
 
 export const SimulationInspectorPanel: FC<SimulationInspectorPanelProps> = ({
   component,
-  project,
 }) => {
   const isRunning = useSimulationStore((s) => s.isRunning)
   const result = useSimulationStore((s) => s.result)
   const error = useSimulationStore((s) => s.error)
   const isSolving = useSimulationStore((s) => s.isSolving)
-  const toggleRunning = useSimulationStore((s) => s.toggleRunning)
-  const execute = useSimulationStore((s) => s.execute)
 
-  const handleSimulateClick = () => {
-    if (!isRunning) {
-      execute(project)
-    }
-    toggleRunning()
-  }
+  const statusLabel = isSolving
+    ? 'Calculando…'
+    : error
+      ? 'Con errores'
+      : isRunning
+        ? 'En ejecución'
+        : result
+          ? 'Pausada'
+          : 'Detenida'
 
   // Si no está corriendo y no hay resultado
   if (!isRunning && !result && !error) {
@@ -39,15 +40,13 @@ export const SimulationInspectorPanel: FC<SimulationInspectorPanelProps> = ({
         <div className="nx-sim-card-header">
           <div className="nx-sim-title-group">
             <span className="nx-sim-dot" data-status="idle" />
-            <h4 className="nx-sim-title">Telemetría DC</h4>
+            <h4 className="nx-sim-title">Estado de simulación</h4>
           </div>
-          <button type="button" className="nx-sim-btn-primary" onClick={handleSimulateClick}>
-            Iniciar simulación
-          </button>
+          <span className="cf-sim-state-pill">{statusLabel}</span>
         </div>
         <p className="nx-sim-hint">
-          Inicia el motor MNA para ver tensiones de nodo, corrientes y disipación de potencia en
-          tiempo real.
+          Usa <strong>Simular DC</strong> (<kbd>F5</kbd>) en la barra superior para iniciar o pausar
+          el análisis MNA de este componente.
         </p>
       </div>
     )
@@ -77,22 +76,18 @@ export const SimulationInspectorPanel: FC<SimulationInspectorPanelProps> = ({
             className="nx-sim-dot"
             data-status={error ? 'error' : isRunning ? 'active' : 'idle'}
           />
-          <h4 className="nx-sim-title">
-            {isSolving ? 'Calculando MNA...' : 'Telemetría Eléctrica (DC)'}
-          </h4>
+          <h4 className="nx-sim-title">Telemetría del componente</h4>
         </div>
-        <button
-          type="button"
-          className={isRunning ? 'nx-sim-btn-stop' : 'nx-sim-btn-primary'}
-          onClick={handleSimulateClick}
-        >
-          {isRunning ? 'Pausar' : 'Reanudar'}
-        </button>
+        <span className={`cf-sim-state-pill${isRunning ? ' is-live' : error ? ' is-error' : ''}`}>
+          {statusLabel}
+        </span>
       </div>
 
       {error && (
-        <div className="nx-sim-error">
-          <span className="nx-sim-error-icon">⚠️</span>
+        <div className="nx-sim-error" role="alert">
+          <span className="nx-sim-error-icon" aria-hidden="true">
+            <IconWarningTriangle size={14} />
+          </span>
           <span>{error}</span>
         </div>
       )}

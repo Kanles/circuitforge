@@ -19,8 +19,21 @@ export interface CatalogFixture {
   footprint: ComponentDefinition['footprint']
   visualFamily: string
   electronic: boolean
+  maxVoltage?: number
   /** Compatibility view of the first numeric parameter; not a second source of defaults. */
   primaryParam?: { name: string; unit: string; value: number }
+}
+
+const MAX_VOLTAGE_BY_TYPE: Readonly<Record<string, number>> = {
+  led: 3.6,
+  esp32: 3.6,
+  raspberry_pi_pico: 3.6,
+  arduino_uno: 5.5,
+  arduino_nano: 5.5,
+  attiny85: 5.5,
+  dht22: 5.5,
+  ultrasonic_hcsr04: 5.5,
+  servo_sg90: 6.0,
 }
 
 export const CATEGORY_LABELS: Record<Category, string> = {
@@ -49,8 +62,10 @@ export const CATEGORIES: Category[] = [
 
 export const CATALOG: CatalogFixture[] = COMPONENT_DEFINITIONS.map((definition) => {
   const primary = definition.parameters.find((parameter) => parameter.kind === 'number')
+  const maxVoltage = MAX_VOLTAGE_BY_TYPE[definition.typeId]
   return {
     ...definition,
+    ...(maxVoltage !== undefined ? { maxVoltage } : {}),
     ...(primary
       ? {
           primaryParam: {

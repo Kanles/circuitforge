@@ -151,4 +151,6 @@ export interface Project {
    * inicializa.
    */
   nextNetSeq?: number
+  /** Monotone component sequence counters keyed by reference prefix (e.g. R -> 3). */
+  nextComponentSeq?: Record<string, number>
 }

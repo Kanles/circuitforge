@@ -29,12 +29,24 @@ export interface NexoSession {
   enableHelp: () => void
 }
 
+const SPLIT_RATIO_KEY = 'circuitforge:splitRatio'
+
+function readInitialSplitRatio(): number {
+  try {
+    const raw = window.localStorage.getItem(SPLIT_RATIO_KEY)
+    const parsed = raw ? Number(raw) : Number.NaN
+    return Number.isFinite(parsed) && parsed >= 0.25 && parsed <= 0.8 ? parsed : 0.62
+  } catch {
+    return 0.62
+  }
+}
+
 /** Route-independent session state, deliberately separate from circuit undo history. */
 export const useNexoSession = create<NexoSession>((set) => ({
   code: '',
   notes: '',
   view: 'mount',
-  splitRatio: 0.62,
+  splitRatio: readInitialSplitRatio(),
   help: {
     enabled: true,
     invited: false,
@@ -46,7 +58,14 @@ export const useNexoSession = create<NexoSession>((set) => ({
   setNotes: (notes) => set({ notes }),
   setView: (view) => set({ view }),
   setSplitRatio: (ratio) => {
-    if (Number.isFinite(ratio)) set({ splitRatio: Math.min(1, Math.max(0, ratio)) })
+    if (!Number.isFinite(ratio)) return
+    const clamped = Math.min(1, Math.max(0, ratio))
+    try {
+      window.localStorage.setItem(SPLIT_RATIO_KEY, String(clamped))
+    } catch {
+      // Ignorar si localStorage no está disponible.
+    }
+    set({ splitRatio: clamped })
   },
   notifyHelp: (context) =>
     set((state) => {

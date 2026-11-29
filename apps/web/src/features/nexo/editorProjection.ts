@@ -142,29 +142,35 @@ function footprint(typeId: string, rotation = 0): ModelFootprint {
   }
 }
 
+/** Comprueba si una huella en `(position, rotation)` no solapa otras piezas existentes. */
+export function isProjectPositionFree(
+  components: readonly Component[],
+  typeId: string,
+  position: ProjectPoint,
+  rotation = 0,
+): boolean {
+  const next = footprint(typeId, rotation)
+  return components.every((component) => {
+    const other = footprint(component.typeId, component.position.rotation)
+    return (
+      Math.abs(position.x - component.position.x) >= (next.width + other.width) / 2 + PROJECT_GRID ||
+      Math.abs(position.y - component.position.y) >= (next.depth + other.depth) / 2 + PROJECT_GRID
+    )
+  })
+}
+
 /** First free rectangle on an expanding square grid, with one grid-cell clearance. */
 export function findProjectPosition(
   components: readonly Component[],
   typeId: string,
 ): ProjectPoint {
-  const next = footprint(typeId)
-  const occupied = components.map((component) => ({
-    ...component.position,
-    ...footprint(component.typeId, component.position.rotation),
-  }))
-  const free = (x: number, y: number) =>
-    occupied.every(
-      (other) =>
-        Math.abs(x - other.x) >= (next.width + other.width) / 2 + PROJECT_GRID ||
-        Math.abs(y - other.y) >= (next.depth + other.depth) / 2 + PROJECT_GRID,
-    )
-  if (free(0, 0)) return { x: 0, y: 0 }
+  if (isProjectPositionFree(components, typeId, { x: 0, y: 0 })) return { x: 0, y: 0 }
   for (let radius = 1; ; radius++) {
     for (let y = -radius; y <= radius; y++) {
       for (let x = -radius; x <= radius; x++) {
         if (Math.abs(x) !== radius && Math.abs(y) !== radius) continue
-        if (free(x * PROJECT_GRID, y * PROJECT_GRID))
-          return { x: x * PROJECT_GRID, y: y * PROJECT_GRID }
+        const candidate = { x: x * PROJECT_GRID, y: y * PROJECT_GRID }
+        if (isProjectPositionFree(components, typeId, candidate)) return candidate
       }
     }
   }

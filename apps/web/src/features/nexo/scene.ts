@@ -1,14 +1,15 @@
-import type { ParamValue, PinEndpoint } from '@circuitforge/netlist'
+import type { ParamValue, PinEndpoint, Rotation } from '@circuitforge/netlist'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { useSimulationStore } from '../simulation/useSimulationStore'
 import { frameCameraBounds } from './cameraFraming'
-import { createProjectLayer } from './editor3d'
+import { createProjectLayer, type PlacementPreviewResult } from './editor3d'
 import type { ProjectSnapshot } from './projectController'
 
 export interface ProjectSceneActions {
   onSelect(id: string | null): void
+  onSelectWire?(wireId: string | null): void
   onPin(endpoint: PinEndpoint): void
   onDragStart(id: string): void
   onDragPreview(position: { x: number; y: number }): void
@@ -31,12 +32,20 @@ export function createElectronicsScene(
   updateProject(snapshot: ProjectSnapshot): void
   updateSimulation(result: import('@circuitforge/solver').SolverResult | null): void
   cancelGesture(): void
+  screenToProject(clientX: number, clientY: number): { x: number; y: number } | null
+  setPlacementPreview(
+    typeId: string | null,
+    clientX?: number,
+    clientY?: number,
+    rotation?: Rotation,
+  ): PlacementPreviewResult | null
   locateProject(id: string): void
   frameProject(): void
   setMode(mode: SceneMode): void
   setBoard(board: BoardKind): void
   setLed(on: boolean): void
   setView(view: 'perspective' | 'top'): void
+  setProjectionMode(mode: 'perspective' | 'orthographic'): void
   locate(id: 'esp32' | 'uno' | 'breadboard' | 'led' | 'resistor' | 'wire'): void
   reset(): void
   dispose(): void
@@ -68,12 +77,15 @@ export function createElectronicsScene(
       updateProject() {},
       updateSimulation() {},
       cancelGesture() {},
+      screenToProject: () => null,
+      setPlacementPreview: () => null,
       locateProject() {},
       frameProject() {},
       setMode() {},
       setBoard() {},
       setLed() {},
       setView() {},
+      setProjectionMode() {},
       locate() {},
       reset() {},
       dispose() {
@@ -373,6 +385,26 @@ export function createElectronicsScene(
   )
   shadow.rotation.x = -Math.PI / 2
   shadow.castShadow = false
+
+  // Retícula técnica CAD y ejes de origen visibles en modo laboratorio ('lab')
+  const cadGrid = new THREE.GridHelper(32, 32, '#cbd5e1', '#e2e8f0')
+  cadGrid.position.y = 0.002
+  if (Array.isArray(cadGrid.material)) {
+    for (const mat of cadGrid.material) {
+      mat.transparent = true
+      mat.opacity = 0.55
+    }
+  } else {
+    cadGrid.material.transparent = true
+    cadGrid.material.opacity = 0.55
+  }
+  cadGrid.visible = false
+  scene.add(cadGrid)
+
+  const originAxes = new THREE.AxesHelper(2.4)
+  originAxes.position.y = 0.004
+  originAxes.visible = false
+  scene.add(originAxes)
 
   const boards: Record<BoardKind, THREE.Group> = {
     esp32: new THREE.Group(),
@@ -1163,14 +1195,24 @@ export function createElectronicsScene(
   if (import.meta.env.DEV) {
     canvas.addEventListener('nexo:inspect', onInspect)
   }
+  let lastProjectId: string | null = null
+  let hadComponents = false
   return {
     updateProject(snapshot) {
       if (disposed) return
       const initial = !hasProjectSnapshot
       hasProjectSnapshot = true
+      const nextId = snapshot.project.id
+      const hasComponents = snapshot.project.components.length > 0
+      const projectChanged = lastProjectId !== nextId
+      const populatedFromEmpty = !hadComponents && hasComponents
+      lastProjectId = nextId
+      hadComponents = hasComponents
       projectLayer?.update(snapshot)
-      // The React host sets lab mode before delivering its initial snapshot.
-      if (initial && mode === 'lab') projectLayer?.frameProject()
+      // Re-encuadrar automáticamente al abrir proyecto o cargar plantilla; conservar cámara durante edición.
+      if ((initial || projectChanged || populatedFromEmpty) && mode === 'lab') {
+        projectLayer?.frameProject()
+      }
     },
     updateSimulation(result: import('@circuitforge/solver').SolverResult | null) {
       if (disposed) return
@@ -1178,6 +1220,14 @@ export function createElectronicsScene(
     },
     cancelGesture() {
       projectLayer?.cancelGesture()
+    },
+    screenToProject(clientX, clientY) {
+      if (disposed || mode !== 'lab') return null
+      return projectLayer?.screenToProject(clientX, clientY) ?? null
+    },
+    setPlacementPreview(typeId, clientX, clientY, rotation = 0) {
+      if (disposed || mode !== 'lab') return null
+      return projectLayer?.setPlacementPreview(typeId, clientX, clientY, rotation) ?? null
     },
     locateProject(id) {
       if (disposed || mode !== 'lab') return
@@ -1194,7 +1244,11 @@ export function createElectronicsScene(
       mode = value
       assembly.visible = value === 'hero'
       ledLight.visible = value === 'hero'
+      cadGrid.visible = value === 'lab'
+      originAxes.visible = value === 'lab'
       projectLayer?.setActive(value === 'lab')
+      controls.enablePan = value === 'lab'
+      controls.enableZoom = value === 'lab'
       canvas.setAttribute(
         'aria-label',
         value === 'lab'
@@ -1209,6 +1263,12 @@ export function createElectronicsScene(
     setView(value) {
       if (disposed) return
       view = value
+      frameCamera()
+    },
+    setProjectionMode(proj) {
+      if (disposed) return
+      camera.fov = proj === 'orthographic' ? 8 : 36
+      camera.updateProjectionMatrix()
       frameCamera()
     },
     locate(id) {
@@ -1259,6 +1319,8 @@ export function createElectronicsScene(
       controls.removeEventListener('change', invalidate)
       unsubSim?.()
       projectLayer?.dispose()
+      cadGrid.dispose()
+      originAxes.dispose()
       controls.dispose()
       instances.forEach((item) => {
         item.dispose()

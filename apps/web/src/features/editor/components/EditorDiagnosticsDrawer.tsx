@@ -5,6 +5,7 @@
 import type { Violation } from '@circuitforge/validation'
 import { type FC, memo } from 'react'
 import { useErcStore } from '@/features/simulation/useErcStore'
+import { IconCheckCircle, IconWarningTriangle } from '@/ui/TechnicalIcons'
 
 export interface EditorDiagnosticsDrawerProps {
   open: boolean
@@ -106,7 +107,7 @@ const EditorDiagnosticsDrawerComponent: FC<EditorDiagnosticsDrawerProps> = ({
             fontWeight: 500,
           }}
         >
-          <span>{wiringError ? '⚠️' : '✓'}</span>
+          <span>{wiringError ? <IconWarningTriangle size={14} /> : <IconCheckCircle size={14} />}</span>
           <span>
             {wiringError ??
               'Reglas ERC satisfechas: No se detectan cortocircuitos (V-1), conflictos de polaridad (V-4), conexiones sueltas (V-3) ni sobretensiones (V-6).'}

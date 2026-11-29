@@ -54,4 +54,4 @@ export {
 } from './spiceBenchmark.js'
 export type { SpiceExportOptions, SpiceExportResult } from './spiceExport.js'
 // Validación Ground-Truth SPICE y exportación .cir (Tarea T-5)
-export { exportSpiceNetlist } from './spiceExport.js'
+export { exportBomCsv, exportSpiceNetlist } from './spiceExport.js'

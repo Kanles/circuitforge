@@ -1,17 +1,28 @@
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import {
+  createProjectBundle,
+  saveProjectBundle,
+  setActiveProjectId,
+} from '@/core/projectRepository'
+import { findCircuitTemplate, instantiateTemplateProject } from '@/core/templates'
+import { CircuitThumbnail } from '@/features/projects/CircuitThumbnail'
+import { useNexoSession } from '@/features/nexo/session'
+import { useEditorStore } from '@/lib/editor/useEditorStore'
 import { findProject } from '@/lib/fixtures/projects'
 
 export function SharedPage() {
   const { id } = useParams<{ id: string }>()
-  const project = id ? findProject(id) : undefined
+  const navigate = useNavigate()
+  const template = id ? findCircuitTemplate(id) : undefined
+  const legacyFixture = !template && id ? findProject(id) : undefined
 
-  if (!project) {
+  if (!template && !legacyFixture) {
     return (
       <div className="nx-page nx-not-found">
         <h1>No encontramos este proyecto</h1>
         <p className="nx-muted">
           {id
-            ? `No hay una ficha disponible para «${id}». Comprueba el enlace o vuelve a los ejemplos.`
+            ? `No hay una ficha disponible para «${id}». Comprueba el enlace o vuelve a los proyectos.`
             : 'El enlace no incluye un identificador de proyecto.'}
         </p>
         <Link className="nx-button nx-button-secondary" to="/proyectos">
@@ -21,66 +32,82 @@ export function SharedPage() {
     )
   }
 
+  async function handleOpenTemplate() {
+    if (!template) {
+      navigate('/editor')
+      return
+    }
+    const instance = instantiateTemplateProject(template)
+    await saveProjectBundle(createProjectBundle(instance.project, instance.code, instance.notes))
+    setActiveProjectId(instance.project.id)
+    useEditorStore.getState().loadProject(instance.project)
+    useNexoSession.getState().setCode(instance.code)
+    useNexoSession.getState().setNotes(instance.notes)
+    navigate('/editor')
+  }
+
+  const title = template?.name ?? legacyFixture?.name ?? ''
+  const summary = template?.summary ?? legacyFixture?.summary ?? ''
+  const badge = template?.badge ?? 'Circuito de Referencia'
+  const componentCount = template?.project.components.length ?? legacyFixture?.componentCount ?? 0
+  const netCount = template?.project.nets.length ?? legacyFixture?.netCount ?? 0
+
   return (
     <div className="nx-page">
       <header className="nx-page-heading">
-        <span className="nx-badge">Circuito de Referencia Verificado</span>
-        <h1>{project.name}</h1>
-        <p className="nx-muted">{project.summary}</p>
+        <span className="nx-badge">{badge}</span>
+        <h1>{title}</h1>
+        <p className="nx-muted">{summary}</p>
       </header>
-      <section className="nx-section" aria-labelledby="details-title">
-        <h2 className="nx-section-title" id="details-title">
-          Arquitectura del circuito
-        </h2>
-        <dl className="nx-details">
-          <div>
-            <dt>Componentes clave</dt>
-            <dd>{project.componentCount}</dd>
+      <div className="cf-shared-grid">
+        <section className="cf-shared-card" aria-labelledby="details-title">
+          <h2 className="nx-section-title" id="details-title" style={{ fontSize: '24px' }}>
+            Arquitectura del circuito
+          </h2>
+          {template && (
+            <div style={{ marginTop: '14px' }}>
+              <CircuitThumbnail
+                project={template.project}
+                label={`Esquema de ${title}`}
+              />
+            </div>
+          )}
+          <dl className="nx-details">
+            <div>
+              <dt>Componentes</dt>
+              <dd>{componentCount}</dd>
+            </div>
+            <div>
+              <dt>Redes eléctricas</dt>
+              <dd>{netCount}</dd>
+            </div>
+            <div>
+              <dt>Validación</dt>
+              <dd>{template ? 'ERC + MNA Verificado' : 'Referencia'}</dd>
+            </div>
+          </dl>
+        </section>
+        <section className="cf-shared-card" aria-labelledby="availability-title">
+          <h2 id="availability-title">Cargar directamente en el laboratorio 3D</h2>
+          <p className="nx-muted" style={{ marginTop: '10px' }}>
+            {template
+              ? 'Este diseño incluye todos sus componentes y cables listos para simular con F5.'
+              : 'Abre el laboratorio para montar este circuito desde el catálogo de componentes.'}
+          </p>
+          <div className="nx-page-actions">
+            <button
+              type="button"
+              className="nx-button nx-button-primary"
+              onClick={() => void handleOpenTemplate()}
+            >
+              Abrir en el laboratorio
+            </button>
+            <Link className="nx-button nx-button-secondary" to="/proyectos">
+              Volver a Project Hub
+            </Link>
           </div>
-          <div>
-            <dt>Rutas de conexión</dt>
-            <dd>{project.netCount}</dd>
-          </div>
-          <div>
-            <dt>Fecha de diseño</dt>
-            <dd>
-              <time dateTime={project.updatedAt}>
-                {new Intl.DateTimeFormat('es', { dateStyle: 'long', timeZone: 'UTC' }).format(
-                  new Date(project.updatedAt),
-                )}
-              </time>
-            </dd>
-          </div>
-          <div>
-            <dt>Disponibilidad</dt>
-            <dd>Esquema verificado</dd>
-          </div>
-        </dl>
-      </section>
-      <section className="nx-empty" aria-labelledby="availability-title">
-        <h2 id="availability-title">Replicar y ensamblar en el laboratorio</h2>
-        <p className="nx-muted">
-          Utiliza esta guía técnica para seleccionar los componentes en la biblioteca,
-          posicionarlos en el espacio 3D y trazar las rutas de interconexión con validación ERC en tiempo real.
-        </p>
-        <p className="nx-muted">
-          Al abrir el laboratorio mantendrás tu espacio de trabajo intacto para continuar el cableado.
-        </p>
-        <div className="nx-page-actions">
-          <Link className="nx-button nx-button-primary cf-btn__roll" to="/editor">
-            <span className="cf-btn__text">Abrir en el laboratorio</span>
-            <span className="cf-btn__text" aria-hidden="true">
-              Comenzar montaje 3D
-            </span>
-          </Link>
-          <Link className="nx-button cf-btn__roll" to="/biblioteca">
-            <span className="cf-btn__text">Ver componentes necesarios</span>
-            <span className="cf-btn__text" aria-hidden="true">
-              Explorar catálogo
-            </span>
-          </Link>
-        </div>
-      </section>
+        </section>
+      </div>
     </div>
   )
 }

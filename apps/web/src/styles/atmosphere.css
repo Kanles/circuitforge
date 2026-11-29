@@ -38,31 +38,3 @@
 .nx-dot--amber {
   background: #f59e0b;
 }
-
-/* Desplazamiento de texto rodante limpio en botones (M-2) */
-.cf-btn__roll {
-  position: relative;
-  display: block;
-  overflow: hidden;
-}
-
-.cf-btn__text {
-  display: block;
-  transition: transform 240ms cubic-bezier(0.23, 1, 0.32, 1);
-}
-
-.cf-btn__text + .cf-btn__text {
-  position: absolute;
-  inset: 0;
-  transform: translate3d(0, 100%, 0);
-}
-
-:is(.cf-btn, .nx-button):hover .cf-btn__text,
-:is(.cf-btn, .nx-button):focus-visible .cf-btn__text {
-  transform: translate3d(0, -100%, 0);
-}
-
-:is(.cf-btn, .nx-button):hover .cf-btn__text + .cf-btn__text,
-:is(.cf-btn, .nx-button):focus-visible .cf-btn__text + .cf-btn__text {
-  transform: translate3d(0, 0, 0);
-}

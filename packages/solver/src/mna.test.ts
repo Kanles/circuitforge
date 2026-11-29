@@ -531,4 +531,29 @@ describe('solveDC – Wheatstone bridge (Puente de Wheatstone)', () => {
     expect(relError(vD, 6)).toBeLessThan(0.10)
     expect(Math.abs(vC - vD)).toBeLessThan(1e-6)
   })
+
+  it('exposes passive branch currents and sourceIds without double-counting', () => {
+    let p = createEmptyProject('branch-i', 'Branch currents')
+    p = addComponent(p, 'V1', 'dc_source', [
+      { pinId: 'positive', type: 'power' },
+      { pinId: 'negative', type: 'gnd' },
+    ], { voltage: 10 })
+    p = addComponent(p, 'R1', 'resistor', [
+      { pinId: 'a', type: 'passive' },
+      { pinId: 'b', type: 'passive' },
+    ], { resistance: 1000 })
+    p = addComponent(p, 'R2', 'resistor', [
+      { pinId: 'a', type: 'passive' },
+      { pinId: 'b', type: 'passive' },
+    ], { resistance: 1000 })
+
+    p = wire(p, 'V1', 'positive', 'R1', 'a')
+    p = wire(p, 'R1', 'b', 'R2', 'a')
+    p = wire(p, 'R2', 'b', 'V1', 'negative')
+
+    const result = expectOk(solveDC(p))
+    expect(result.sourceIds).toEqual(['V1'])
+    expect(result.currents['R1']).toBeCloseTo(0.005, 5)
+    expect(result.currents['R2']).toBeCloseTo(0.005, 5)
+  })
 })

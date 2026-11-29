@@ -44,9 +44,11 @@ describe('WiringGuideOverlay (Interactive Wiring & HUD Stepper)', () => {
     )
 
     expect(html).toContain('target-locked')
-    expect(html).toContain('🎯 LED1')
+    expect(html).toContain('LED1')
     expect(html).toContain('.anode')
-    expect(html).toContain('¡Atracción magnética activada!')
+    expect(html).toContain('Atracción magnética activada')
+    expect(html).not.toContain('🎯')
+    expect(html).not.toContain('💡')
   })
 
   it('muestra una tarjeta de alerta con animación cuando hay un error de conexión', () => {

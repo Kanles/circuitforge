@@ -51,18 +51,21 @@
 
 .cf-btn__roll {
   position: relative;
-  display: block;
+  display: inline-grid;
+  align-items: center;
   overflow: hidden;
 }
 
 .cf-btn__text {
+  grid-area: 1 / 1;
   display: block;
+  white-space: nowrap;
+  line-height: 1.35;
+  padding-block: 1px;
   transition: transform var(--cf-dur-base) var(--cf-ease-out);
 }
 
 .cf-btn__text + .cf-btn__text {
-  position: absolute;
-  inset: 0;
   transform: translate3d(0, 100%, 0);
 }
 

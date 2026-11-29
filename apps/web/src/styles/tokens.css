@@ -10,37 +10,43 @@
  */
 
 :root {
-  /* ── Superficies (Clean iOS Canvas & Card Layer) ────────────────────────── */
-  --cf-bg: #f5f6f9;
-  --cf-bg-raised: #eef1f6;
+  /* ── Superficies (Precision Engineering Workbench) ─────────────────────── */
+  --cf-bg: #eef1f5;
+  --cf-bg-raised: #e6eaf0;
   --cf-surface: #ffffff;
-  --cf-surface-alt: #f8fafc;
+  --cf-surface-alt: #f4f6fa;
   --cf-surface-raised: #ffffff;
   --cf-paper: #ffffff;
-  --cf-pearl: #f5f6f9;
+  --cf-pearl: #eef1f5;
 
   /* Líneas sutiles de la retícula del lienzo */
-  --cf-grid: #e2e8f0;
-  --cf-grid-strong: #cbd5e1;
+  --cf-grid: #dfe5ee;
+  --cf-grid-strong: #c5cedb;
 
   /* ── Tipografía (Slate High-Contrast Ink) ──────────────────────────────── */
-  --cf-text: #0f172a;
-  --cf-text-strong: #020617;
+  --cf-text: #1e293b;
+  --cf-text-strong: #0b1220;
   --cf-text-secondary: #475569;
-  --cf-text-muted: #94a3b8;
+  --cf-text-muted: #64748b;
 
-  /* ── Acentos (Apple System Blue & Neutral Dark) ───────────────────────── */
-  --cf-accent: #1a62ff;
-  --cf-accent-hover: #1453d8;
+  /* ── Acentos (Cobalt Engineering & Copper Hardware) ───────────────────── */
+  --cf-accent: #1a56db;
+  --cf-accent-hover: #1444b5;
   --cf-on-accent: #ffffff;
-  --cf-accent-subtle: #eef4ff;
-  --cf-accent-warm: #f97316;
+  --cf-accent-subtle: #eff4ff;
+  --cf-accent-warm: #d97706;
 
   /* ── Indicadores y Señal ─────────────────────────────────────────────── */
   --cf-signal: #0ea5e9;
   --cf-success: #10b981;
   --cf-warning: #f59e0b;
   --cf-error: #ef4444;
+  --cf-danger: #b91c1c;
+  --cf-danger-hover: #991b1b;
+  --cf-danger-bg: #fef2f2;
+  --cf-danger-bg-hover: #fee2e2;
+  --cf-danger-border: #fecaca;
+  --cf-danger-border-hover: #fca5a5;
 
   /* ── Paleta de cables (Trazado de ingeniería limpio y legible) ────────── */
   --cf-wire-1: #ef4444;
@@ -56,8 +62,8 @@
   --cf-glass-blur: 24px;
   --cf-glass-blur-nav: 24px;
   --cf-glass-sat: 180%;
-  --cf-hairline: rgba(0, 0, 0, 0.07);
-  --cf-hairline-strong: rgba(0, 0, 0, 0.12);
+  --cf-hairline: rgba(15, 23, 42, 0.09);
+  --cf-hairline-strong: rgba(15, 23, 42, 0.16);
   --cf-fill: rgba(255, 255, 255, 0.90);
   --cf-fill-deep: rgba(255, 255, 255, 0.96);
   --cf-scrim: rgba(15, 23, 42, 0.35);

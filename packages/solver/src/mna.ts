@@ -48,10 +48,12 @@ export interface SolverResult {
   readonly ok: true
   /** Node (net) voltages relative to ground. */
   readonly voltages: NodeVoltages
-  /** Currents through voltage sources and shorts. */
+  /** Currents through voltage sources and passive branches (A). */
   readonly currents: BranchCurrents
-  /** Power delivered/consumed per component (positive = consumed). */
+  /** Power delivered/consumed per component (positive = consumed/delivered per convention). */
   readonly power: Record<string, number>
+  /** Ids of independent voltage sources (to distinguish sources from passive loads in telemetry). */
+  readonly sourceIds?: readonly string[]
 }
 
 export interface SolverError {
@@ -724,7 +726,7 @@ export function solveDC(project: Project): DCResult {
     currents[vsources[k]!.id] = x[numNodes + k]!
   }
 
-  // Calculate power
+  // Calculate power & passive branch currents
   const power: Record<string, number> = {}
   for (const el of elements) {
     switch (el.kind) {
@@ -732,6 +734,7 @@ export function solveDC(project: Project): DCResult {
         const vA = voltages[root(el.nodeA)] ?? 0
         const vB = voltages[root(el.nodeB)] ?? 0
         const v = vA - vB
+        currents[el.id] = v / el.resistance
         power[el.id] = (v * v) / el.resistance
         break
       }
@@ -752,5 +755,11 @@ export function solveDC(project: Project): DCResult {
     }
   }
 
-  return { ok: true, voltages, currents, power }
+  return {
+    ok: true,
+    voltages,
+    currents,
+    power,
+    sourceIds: vsources.map((v) => v.id),
+  }
 }

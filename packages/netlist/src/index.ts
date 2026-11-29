@@ -31,6 +31,8 @@ export {
   resolveMountedPose,
   validateMount,
 } from './mounting.js'
+export type { ImportProjectResult } from './importProject.js'
+export { parseAndNormalizeProject } from './importProject.js'
 export {
   connectPins,
   createEmptyProject,

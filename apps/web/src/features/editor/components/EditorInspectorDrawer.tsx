@@ -4,6 +4,7 @@
 
 import {
   BREADBOARD_TYPE_ID,
+  COMPONENT_INDEX,
   type Component,
   type PinEndpoint,
   type Project,
@@ -16,7 +17,7 @@ import { ComponentPreview } from '@/features/nexo/ComponentPreview'
 import type { ProjectController } from '@/features/nexo/projectController'
 import { useNexoSession } from '@/features/nexo/session'
 import { SimulationInspectorPanel } from '@/features/simulation/SimulationInspectorPanel'
-import type { CatalogFixture } from '@/lib/fixtures/components'
+import { CATALOG_INDEX, CATEGORY_LABELS, type CatalogFixture } from '@/lib/fixtures/components'
 import { SegmentedControl } from './SegmentedControl'
 
 export interface EditorInspectorDrawerProps {
@@ -27,6 +28,8 @@ export interface EditorInspectorDrawerProps {
   onToolChange: (tool: 'part' | 'project') => void
   selected: Component | null
   fixture?: CatalogFixture | undefined
+  inspectedCatalogTypeId?: string | null | undefined
+  onStartCatalogPlacement?: ((typeId: string) => void) | undefined
   project: Project | null
   controller: ProjectController | null | undefined
   setMessage: (msg: string) => void
@@ -46,6 +49,8 @@ const EditorInspectorDrawerComponent: FC<EditorInspectorDrawerProps> = ({
   onToolChange,
   selected,
   fixture,
+  inspectedCatalogTypeId,
+  onStartCatalogPlacement,
   project,
   controller,
   setMessage,
@@ -56,6 +61,11 @@ const EditorInspectorDrawerComponent: FC<EditorInspectorDrawerProps> = ({
   windowWidth,
   onWireRemove,
 }) => {
+  const catalogFixture =
+    !selected && inspectedCatalogTypeId ? CATALOG_INDEX.get(inspectedCatalogTypeId) : undefined
+  const catalogDef =
+    !selected && inspectedCatalogTypeId ? COMPONENT_INDEX.get(inspectedCatalogTypeId) : undefined
+  const activeFixture = fixture ?? catalogFixture
   const toolOptions = [
     { value: 'part', label: 'Componente' },
     { value: 'project', label: 'Especificaciones' },
@@ -95,10 +105,10 @@ const EditorInspectorDrawerComponent: FC<EditorInspectorDrawerProps> = ({
       </div>
 
       <div className="nx-tools-content" tabIndex={-1} hidden={tool !== 'part'}>
-        {fixture && (
+        {activeFixture && (
           <ComponentPreview
-            typeId={fixture.typeId}
-            name={fixture.name}
+            typeId={activeFixture.typeId}
+            name={activeFixture.name}
             size="detail"
             className="nx-inspector-preview"
           />
@@ -106,16 +116,88 @@ const EditorInspectorDrawerComponent: FC<EditorInspectorDrawerProps> = ({
 
         <h2>
           {selected ? `${selected.id} · ` : ''}
-          {fixture?.name ?? 'Selecciona un componente'}
+          {activeFixture?.name ?? 'Resumen del circuito'}
         </h2>
-        <p>{fixture?.description}</p>
+        <p>
+          {activeFixture?.description ??
+            'Selecciona una pieza o cable en el lienzo 3D o en el Outliner para inspeccionar parámetros, terminales y telemetría.'}
+        </p>
+
+        {!selected && catalogFixture && (
+          <div className="cf-catalog-spec">
+            <div className="cf-catalog-spec__actions">
+              <button
+                type="button"
+                className="nx-button nx-button-primary cf-btn--compact"
+                onClick={() => onStartCatalogPlacement?.(catalogFixture.typeId)}
+              >
+                Colocar en lienzo (+)
+              </button>
+              <span className="cf-catalog-spec__cat">
+                {CATEGORY_LABELS[catalogFixture.category]} · {catalogFixture.typeId}
+              </span>
+            </div>
+
+            {catalogDef && catalogDef.parameters.length > 0 && (
+              <section aria-label="Parámetros nominales">
+                <h3>Parámetros disponibles</h3>
+                <dl className="cf-inspector-summary">
+                  {catalogDef.parameters.map((param) => (
+                    <div key={param.key}>
+                      <dt>{param.label}</dt>
+                      <dd>
+                        {String(param.defaultValue)}
+                        {param.kind === 'number' && param.unit ? ` ${param.unit}` : ''}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            )}
+
+            {catalogDef && catalogDef.pins.length > 0 && (
+              <section aria-label="Terminales del componente">
+                <h3>Terminales ({catalogDef.pins.length})</h3>
+                <ul className="cf-spec-pin-list">
+                  {catalogDef.pins.map((pin) => (
+                    <li key={pin.id}>
+                      <span>{pin.id}</span>
+                      <span className="nx-badge">{pin.type}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </div>
+        )}
+
+        {!selected && !catalogFixture && project && (
+          <dl className="cf-inspector-summary" aria-label="Propiedades del documento">
+            <div>
+              <dt>Piezas</dt>
+              <dd>{project.components.length}</dd>
+            </div>
+            <div>
+              <dt>Cables</dt>
+              <dd>{project.wires?.length ?? 0}</dd>
+            </div>
+            <div>
+              <dt>Redes</dt>
+              <dd>{project.nets.length}</dd>
+            </div>
+            <div>
+              <dt>Solver / Paso</dt>
+              <dd>DC MNA · 2.54 mm</dd>
+            </div>
+          </dl>
+        )}
 
         {selected ? (
           <>
             <div className="nx-instance-actions">
               <button
                 type="button"
-                className="nx-button"
+                className="nx-button nx-button-secondary cf-btn--compact"
                 disabled={project?.mounts?.some((mount) => mount.componentId === selected.id)}
                 title={
                   project?.mounts?.some((mount) => mount.componentId === selected.id)
@@ -131,8 +213,7 @@ const EditorInspectorDrawerComponent: FC<EditorInspectorDrawerProps> = ({
               </button>
               <button
                 type="button"
-                className="nx-button"
-                style={{ borderColor: 'rgba(244, 63, 94, 0.35)', color: '#f43f5e' }}
+                className="nx-button nx-button-destructive cf-btn--compact"
                 onClick={() => {
                   useNexoSession.getState().continueWork()
                   controller?.remove()
@@ -230,14 +311,14 @@ const EditorInspectorDrawerComponent: FC<EditorInspectorDrawerProps> = ({
               </>
             )}
           </>
-        ) : (
+        ) : !catalogFixture ? (
           <div className="nx-tools-empty">
             <p>
               Selecciona cualquier pieza en el lienzo 3D para editar parámetros, montarla o
               inspeccionar su telemetría.
             </p>
           </div>
-        )}
+        ) : null}
       </div>
 
       <div className="nx-tools-content" tabIndex={-1} hidden={tool !== 'project'}>
@@ -263,7 +344,11 @@ const EditorInspectorDrawerComponent: FC<EditorInspectorDrawerProps> = ({
                     {wire.id}: {wire.from.componentId}.{wire.from.pinId} &rarr;{' '}
                     {wire.to.componentId}.{wire.to.pinId}
                   </span>
-                  <button type="button" className="nx-button" onClick={() => onWireRemove(wire.id)}>
+                  <button
+                    type="button"
+                    className="nx-button nx-button-destructive cf-btn--compact"
+                    onClick={() => onWireRemove(wire.id)}
+                  >
                     Desconectar
                   </button>
                 </li>

@@ -38,8 +38,8 @@ function RouteError() {
         Volver al inicio
       </Link>
       <p className="nx-muted">
-        Recargar puede resolver una actualización pendiente, pero perderás el proyecto y los
-        borradores de esta sesión.
+        Recargar puede resolver una actualización pendiente. Los cambios guardados en el navegador
+        se restaurarán automáticamente al volver al laboratorio.
       </p>
       <button type="button" className="nx-button" onClick={() => window.location.reload()}>
         Recargar la aplicación

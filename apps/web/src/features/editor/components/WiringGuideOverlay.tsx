@@ -7,11 +7,18 @@
 
 import type { PinEndpoint } from '@circuitforge/netlist'
 import { type FC, memo } from 'react'
+import {
+  IconArrowRight,
+  IconCircuitGuide,
+  IconTargetCrosshair,
+  IconWarningTriangle,
+} from '@/ui/TechnicalIcons'
 
 export interface WiringGuideOverlayProps {
   pending?: { componentId: string; pinId: string } | null | undefined
   hoveredPin?: PinEndpoint | null | undefined
   onCancel?: (() => void) | undefined
+  onDismissError?: (() => void) | undefined
   error?: string | null | undefined
   totalWires?: number | undefined
 }
@@ -20,28 +27,27 @@ const WiringGuideOverlayComponent: FC<WiringGuideOverlayProps> = ({
   pending,
   hoveredPin,
   onCancel,
+  onDismissError,
   error,
 }) => {
-  if (error) {
-    return (
-      <div className="nx-wiring-hud-container" role="alert">
-        <div className="nx-wiring-alert-card">
-          <span className="nx-wiring-alert-icon">⚠️</span>
-          <span className="nx-wiring-alert-msg">{error}</span>
-          {onCancel && (
-            <button
-              type="button"
-              className="nx-wiring-hud-cancel-btn"
-              onClick={onCancel}
-              title="Cerrar aviso"
-            >
-              Entendido
-            </button>
-          )}
-        </div>
-      </div>
-    )
-  }
+  const errorBanner = error ? (
+    <div className="nx-wiring-alert-card" role="alert">
+      <span className="nx-wiring-alert-icon">
+        <IconWarningTriangle size={15} />
+      </span>
+      <span className="nx-wiring-alert-msg">{error}</span>
+      {(onDismissError || onCancel) && (
+        <button
+          type="button"
+          className="nx-wiring-hud-cancel-btn"
+          onClick={onDismissError ?? onCancel}
+          title="Cerrar aviso"
+        >
+          Entendido
+        </button>
+      )}
+    </div>
+  ) : null
 
   if (pending) {
     const isTargetLocked = Boolean(
@@ -50,10 +56,11 @@ const WiringGuideOverlayComponent: FC<WiringGuideOverlayProps> = ({
     )
 
     return (
-      <div className="nx-wiring-hud-container" role="status" aria-live="polite">
+      <div className="nx-wiring-hud-container">
+        {errorBanner}
         <div className={`nx-wiring-hud-card ${isTargetLocked ? 'target-locked' : ''}`}>
           <div className="nx-wiring-hud-header">
-            <span className="nx-wiring-hud-badge">
+            <span className="nx-wiring-hud-badge" role="status">
               <span className="nx-wiring-pulse-dot" />
               <span>Modo Cableado &bull; Paso 2 de 2</span>
             </span>
@@ -79,25 +86,18 @@ const WiringGuideOverlayComponent: FC<WiringGuideOverlayProps> = ({
             </div>
 
             <div className="nx-wiring-step-arrow">
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                aria-hidden="true"
-              >
-                <path d="M5 12h14M12 5l7 7-7 7" />
-              </svg>
+              <IconArrowRight size={18} />
             </div>
 
             <div className={`nx-wiring-step-box target ${isTargetLocked ? 'locked' : ''}`}>
               <span className="nx-wiring-step-label">Terminal de Destino</span>
               {hoveredPin ? (
                 <span className="nx-wiring-step-val highlighted">
-                  🎯 {hoveredPin.componentId}
-                  <span className="nx-wiring-pin-tag">.{hoveredPin.pinId}</span>
+                  <IconTargetCrosshair size={13} />
+                  <span>
+                    {hoveredPin.componentId}
+                    <span className="nx-wiring-pin-tag">.{hoveredPin.pinId}</span>
+                  </span>
                 </span>
               ) : (
                 <span className="nx-wiring-step-placeholder">
@@ -109,16 +109,26 @@ const WiringGuideOverlayComponent: FC<WiringGuideOverlayProps> = ({
 
           <div className="nx-wiring-hud-hint">
             {isTargetLocked ? (
-              <span>
-                🎯 <strong>¡Atracción magnética activada!</strong> Haz clic o suelta para unir.
+              <span className="cf-wiring-hint-row">
+                <IconTargetCrosshair size={13} />
+                <span>
+                  <strong>Atracción magnética activada:</strong> haz clic o suelta para unir.
+                </span>
               </span>
             ) : (
-              <span>💡 Mueve el cursor hacia cualquier terminal o contacto de la protoboard.</span>
+              <span className="cf-wiring-hint-row">
+                <IconCircuitGuide size={13} />
+                <span>Mueve el cursor hacia cualquier terminal o contacto de la protoboard.</span>
+              </span>
             )}
           </div>
         </div>
       </div>
     )
+  }
+
+  if (errorBanner) {
+    return <div className="nx-wiring-hud-container">{errorBanner}</div>
   }
 
   if (hoveredPin) {

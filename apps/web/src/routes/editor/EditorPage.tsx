@@ -1,13 +1,25 @@
-import type { Category, PinEndpoint } from '@circuitforge/netlist'
-import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import type { Category, PinEndpoint, Rotation } from '@circuitforge/netlist'
+import {
+  type CSSProperties,
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { CIRCUIT_TEMPLATES, findCircuitTemplate, instantiateTemplateProject } from '@/core/templates'
+import { useAutoSaveProject } from '@/core/useAutoSaveProject'
 import { resolveShortcut, toKeyEventLike } from '@/features/editor/canvas/keyboardShortcuts'
-import { ActuatorControlHUD } from '@/features/editor/components/ActuatorControlHUD'
 import { EditorCatalogDrawer } from '@/features/editor/components/EditorCatalogDrawer'
 import { EditorFloatingDock } from '@/features/editor/components/EditorFloatingDock'
 import { EditorHeader } from '@/features/editor/components/EditorHeader'
 import { EditorInspectorDrawer } from '@/features/editor/components/EditorInspectorDrawer'
-import { TelemetryDashboardTray } from '@/features/editor/components/TelemetryDashboardTray'
+import { EditorStatusBar } from '@/features/editor/components/EditorStatusBar'
+import { type CadTool, EditorToolRail } from '@/features/editor/components/EditorToolRail'
+import { ProbeCalloutHUD } from '@/features/editor/components/ProbeCalloutHUD'
 import { WiringGuideOverlay } from '@/features/editor/components/WiringGuideOverlay'
 import { WorkspaceSplit } from '@/features/editor/workspace/WorkspaceSplit'
 import { canShowSplit, clampSplitWidth } from '@/features/editor/workspace/workspaceLayout'
@@ -15,12 +27,62 @@ import { isEditableType } from '@/features/nexo/capabilities'
 import { NexoScene, type ProjectSceneActions, type SceneAPI } from '@/features/nexo/NexoScene'
 import { createProjectController, type ProjectSnapshot } from '@/features/nexo/projectController'
 import { useNexoSession } from '@/features/nexo/session'
+import { generateFirmwareDefines } from '@/features/simulation/firmwareBridge'
 import { useErcStore } from '@/features/simulation/useErcStore'
-import { useSimulationStore } from '@/features/simulation/useSimulationStore'
+import {
+  computeElectricalFingerprint,
+  useSimulationStore,
+} from '@/features/simulation/useSimulationStore'
+import { useEditorStore } from '@/lib/editor/useEditorStore'
 import { CATALOG, CATALOG_INDEX } from '@/lib/fixtures/components'
+import './EditorWorkspaceBase.css'
 import './EditorPage.css'
 
+const CommandPalette = lazy(() =>
+  import('@/features/editor/components/CommandPalette').then((m) => ({
+    default: m.CommandPalette,
+  })),
+)
+const ShortcutsModal = lazy(() =>
+  import('@/features/editor/components/ShortcutsModal').then((m) => ({
+    default: m.ShortcutsModal,
+  })),
+)
+const TelemetryDashboardTray = lazy(() =>
+  import('@/features/editor/components/TelemetryDashboardTray').then((m) => ({
+    default: m.TelemetryDashboardTray,
+  })),
+)
+const ExportModal = lazy(() =>
+  import('@/features/editor/components/ExportModal').then((m) => ({
+    default: m.ExportModal,
+  })),
+)
+const ErcOverlayPanel = lazy(() =>
+  import('@/features/editor/components/ErcOverlayPanel').then((m) => ({
+    default: m.ErcOverlayPanel,
+  })),
+)
+const ActuatorControlHUD = lazy(() =>
+  import('@/features/editor/components/ActuatorControlHUD').then((m) => ({
+    default: m.ActuatorControlHUD,
+  })),
+)
+const WireConfirmDialog = lazy(() =>
+  import('@/features/editor/components/WireConfirmDialog').then((m) => ({
+    default: m.WireConfirmDialog,
+  })),
+)
+
+function isEditableTarget(target: EventTarget | null): boolean {
+  const el = target as HTMLElement | null
+  const tag = el?.tagName
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || Boolean(el?.isContentEditable)
+}
+
 export function EditorPage() {
+  useAutoSaveProject()
+  const navigate = useNavigate()
   const [snapshot, setSnapshot] = useState<ProjectSnapshot | null>(null)
   const controllerRef = useRef<ReturnType<typeof createProjectController> | null>(null)
   const sceneRef = useRef<SceneAPI | null>(null)
@@ -29,10 +91,27 @@ export function EditorPage() {
   const [windowWidth, setWindowWidth] = useState(() => window.innerWidth)
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<Category | 'all'>('all')
-  const [typeId] = useState('esp32')
   const [tool, setTool] = useState<'part' | 'project'>('part')
-  const [catalogOpen, setCatalogOpen] = useState(false)
-  const [toolsOpen, setToolsOpen] = useState(false)
+  const [activeCadTool, setActiveCadTool] = useState<CadTool>('select')
+  const [catalogOpen, setCatalogOpen] = useState(() => window.innerWidth >= 1024)
+  const [toolsOpen, setToolsOpen] = useState(() => window.innerWidth >= 1180)
+  const [zenMode, setZenMode] = useState(false)
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false)
+  const [shortcutsOpen, setShortcutsOpen] = useState(false)
+  const [exportModalOpen, setExportModalOpen] = useState(false)
+  const [selectedWireId, setSelectedWireId] = useState<string | null>(null)
+  const [pendingWireDisconnectId, setPendingWireDisconnectId] = useState<string | null>(null)
+  const [inspectedCatalogTypeId, setInspectedCatalogTypeId] = useState<string | null>(null)
+  const [pendingPlacement, setPendingPlacement] = useState<{
+    typeId: string
+    rotation: Rotation
+    valid: boolean
+  } | null>(null)
+  const [draggingCatalogTypeId, setDraggingCatalogTypeId] = useState<string | null>(null)
+  const draggingCatalogTypeRef = useRef<string | null>(null)
+  const lastPointerRef = useRef<{ x: number; y: number } | null>(null)
+  const placementDownRef = useRef<{ x: number; y: number } | null>(null)
+  const [projectionMode, setProjectionMode] = useState<'perspective' | 'orthographic'>('perspective')
   const catalogRef = useRef<HTMLElement>(null)
   const toolsRef = useRef<HTMLElement>(null)
   const catalogTriggerRef = useRef<HTMLButtonElement | null>(null)
@@ -86,6 +165,8 @@ export function EditorPage() {
   }, [location])
 
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false)
+  const [ercOpen, setErcOpen] = useState(false)
+  const ercTriggerRef = useRef<HTMLElement | null>(null)
   const [message, setMessage] = useState('')
   const [cameraView, setCameraView] = useState<'perspective' | 'top'>('perspective')
   const [copiedCode, setCopiedCode] = useState(false)
@@ -103,32 +184,57 @@ export function EditorPage() {
 
   const isSimRunning = useSimulationStore((s) => s.isRunning)
   const simError = useSimulationStore((s) => s.error)
-  const toggleSimRunning = useSimulationStore((s) => s.toggleRunning)
+  const toggleSimulation = useSimulationStore((s) => s.toggleSimulation)
   const executeSimulation = useSimulationStore((s) => s.execute)
 
+  const ercViolations = useErcStore((s) => s.violations)
   const ercViolationsCount = useErcStore((s) => s.violationsCount)
   const hasErcError = useErcStore((s) => s.hasError)
 
+  const lastSolvedRef = useRef<{
+    fingerprint: string
+    voltages: Readonly<Record<string, number>>
+  } | null>(null)
+  const electricalFingerprint = useMemo(
+    () => (snapshot?.project ? computeElectricalFingerprint(snapshot.project) : ''),
+    [snapshot?.project],
+  )
+
   // Sincronización atómica desacoplada de proyecto y simulación con el store ERC
   useEffect(() => {
+    let cancelled = false
     const proj = snapshot?.project ?? null
     if (!proj) {
+      lastSolvedRef.current = null
       useErcStore.getState().syncWithProject(null)
       return
     }
 
-    if (isSimRunning) {
-      executeSimulation(proj).then((res) => {
-        if (res.ok) {
-          useErcStore.getState().syncWithProject(proj, res.voltages)
-        } else {
-          useErcStore.getState().syncWithProject(proj)
-        }
-      })
-    } else {
+    if (!isSimRunning) {
+      lastSolvedRef.current = null
       useErcStore.getState().syncWithProject(proj)
+      return
     }
-  }, [isSimRunning, snapshot?.project, executeSimulation])
+
+    if (lastSolvedRef.current?.fingerprint === electricalFingerprint) {
+      useErcStore.getState().syncWithProject(proj, lastSolvedRef.current.voltages)
+      return
+    }
+
+    void executeSimulation(proj).then((res) => {
+      if (cancelled) return
+      if (res.ok) {
+        lastSolvedRef.current = { fingerprint: electricalFingerprint, voltages: res.voltages }
+        useErcStore.getState().syncWithProject(proj, res.voltages)
+      } else {
+        lastSolvedRef.current = null
+        useErcStore.getState().syncWithProject(proj)
+      }
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [isSimRunning, electricalFingerprint, snapshot?.project, executeSimulation])
 
   const setCode = useNexoSession((s) => s.setCode)
   const setNotes = useNexoSession((s) => s.setNotes)
@@ -140,8 +246,9 @@ export function EditorPage() {
   const schematicWidth = clampSplitWidth(centerWidth * ratio, centerWidth)
   const project = snapshot?.project
   const selected = project?.components.find((c) => c.id === snapshot?.selectedId)
-  const fixture = CATALOG_INDEX.get(selected?.typeId ?? typeId)
+  const fixture = selected ? CATALOG_INDEX.get(selected.typeId) : undefined
   const wires = project?.wires ?? []
+  const canSplitWithAutoCollapse = canShowSplit(centerWidth + (catalogOpen ? 256 : 0))
 
   const catalog = CATALOG.filter(
     (item) =>
@@ -185,6 +292,42 @@ export function EditorPage() {
     controllerRef.current?.add(pTypeId)
   }, [])
 
+  const selectCatalogPart = useCallback((typeId: string) => {
+    useNexoSession.getState().continueWork()
+    controllerRef.current?.select(null)
+    setSelectedWireId(null)
+    setInspectedCatalogTypeId(typeId)
+    setTool('part')
+    setToolsOpen(true)
+  }, [])
+
+  const cancelPlacement = useCallback(() => {
+    setPendingPlacement(null)
+    sceneRef.current?.setPlacementPreview(null)
+  }, [])
+
+  const startPlacement = useCallback((typeId: string) => {
+    useNexoSession.getState().continueWork()
+    controllerRef.current?.cancel()
+    setInspectedCatalogTypeId(typeId)
+    setPendingPlacement({ typeId, rotation: 0, valid: true })
+    const name = CATALOG_INDEX.get(typeId)?.name ?? typeId
+    setMessage(`Modo colocación: haz clic en el lienzo 3D para situar ${name} (R rota, Esc cancela).`)
+  }, [])
+
+  const requestWireDisconnect = useCallback((wireId: string) => {
+    useNexoSession.getState().continueWork()
+    setPendingWireDisconnectId(wireId)
+  }, [])
+
+  const confirmWireDisconnect = useCallback((wireId: string) => {
+    useNexoSession.getState().continueWork()
+    controllerRef.current?.removeWire(wireId)
+    setPendingWireDisconnectId(null)
+    setSelectedWireId((prev) => (prev === wireId ? null : prev))
+    setMessage(`Cable ${wireId} desconectado.`)
+  }, [])
+
   const cancel = useCallback(() => {
     useNexoSession.getState().continueWork()
     controllerRef.current?.cancel()
@@ -195,21 +338,149 @@ export function EditorPage() {
     controllerRef.current?.pin(endpoint)
   }, [])
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented) return
-      const target = event.target as HTMLElement | null
-      const tag = target?.tagName
-      const isInput =
-        tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable
-      if (isInput) return
+  const loadTemplateById = useCallback((templateId: string) => {
+    const tpl = findCircuitTemplate(templateId)
+    if (!tpl) return
+    const instance = instantiateTemplateProject(tpl)
+    useSimulationStore.getState().reset()
+    useEditorStore.getState().loadProject(instance.project)
+    useNexoSession.getState().setCode(instance.code)
+    useNexoSession.getState().setNotes(instance.notes)
+    useNexoSession.getState().continueWork()
+    sceneRef.current?.frameProject()
+  }, [])
 
+  useEffect(() => {
+    const tplParam = new URLSearchParams(location.search).get('tpl')
+    if (!tplParam) return
+    loadTemplateById(tplParam)
+    navigate('/editor', { replace: true })
+  }, [location.search, loadTemplateById, navigate])
+
+  useEffect(() => {
+    if (selectedWireId && !wires.some((w) => w.id === selectedWireId)) {
+      setSelectedWireId(null)
+    }
+  }, [selectedWireId, wires])
+
+  useEffect(() => {
+    if (snapshot?.selectedId) {
+      setInspectedCatalogTypeId(null)
+    }
+  }, [snapshot?.selectedId])
+
+  useEffect(() => {
+    const plainKeyHandlers: Record<string, () => void> = {
+      '1': () => setView('mount'),
+      '2': () => setView('code'),
+      '3': () => {
+        if (!canSplitWithAutoCollapse) return
+        if ((!canShowSplit(centerWidth) || centerWidth < 1050) && catalogOpen) setCatalogOpen(false)
+        setView('split')
+      },
+      '[': () => setCatalogOpen((prev) => !prev),
+      ']': () => setToolsOpen((prev) => !prev),
+      v: () => setActiveCadTool('select'),
+      w: () => setActiveCadTool('wire'),
+      p: () => setActiveCadTool('probe'),
+      a: () => setCatalogOpen(true),
+      f: () => sceneRef.current?.frameProject(),
+      '?': () => setShortcutsOpen((prev) => !prev),
+    }
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      const mod = event.ctrlKey || event.metaKey
+      if (mod && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        setCommandPaletteOpen((prev) => !prev)
+        return
+      }
+      if (event.key === 'F5') {
+        event.preventDefault()
+        useNexoSession.getState().continueWork()
+        const activeProject = useEditorStore.getState().project
+        if (activeProject) toggleSimulation(activeProject)
+        return
+      }
+      if (mod && event.key.toLowerCase() === 'j') {
+        event.preventDefault()
+        setDiagnosticsOpen((prev) => !prev)
+        return
+      }
+      if (mod && event.key === '\\') {
+        event.preventDefault()
+        setZenMode((prev) => !prev)
+        return
+      }
+      if (event.defaultPrevented || isEditableTarget(event.target)) return
       if (event.key === 'Escape') {
         event.preventDefault()
+        if (pendingWireDisconnectId) {
+          setPendingWireDisconnectId(null)
+          return
+        }
+        if (commandPaletteOpen) {
+          setCommandPaletteOpen(false)
+          return
+        }
+        if (exportModalOpen) {
+          setExportModalOpen(false)
+          return
+        }
+        if (shortcutsOpen) {
+          setShortcutsOpen(false)
+          return
+        }
+        if (ercOpen) {
+          setErcOpen(false)
+          return
+        }
+        if (pendingPlacement) {
+          cancelPlacement()
+          setMessage('Colocación cancelada.')
+          return
+        }
+        if (snapshot?.wiring.pending) {
+          controllerRef.current?.cancel()
+          return
+        }
+        if (selectedWireId) {
+          setSelectedWireId(null)
+          return
+        }
         controllerRef.current?.cancel()
         return
       }
-
+      if (!mod && !event.altKey && event.key.toLowerCase() === 'r' && pendingPlacement) {
+        event.preventDefault()
+        const nextRotation = ((pendingPlacement.rotation + 90) % 360) as Rotation
+        const preview = sceneRef.current?.setPlacementPreview(
+          pendingPlacement.typeId,
+          lastPointerRef.current?.x,
+          lastPointerRef.current?.y,
+          nextRotation,
+        )
+        setPendingPlacement((prev) =>
+          prev ? { ...prev, rotation: nextRotation, valid: preview?.valid ?? prev.valid } : null,
+        )
+        return
+      }
+      if (
+        !mod &&
+        !event.altKey &&
+        (event.key === 'Delete' || event.key === 'Backspace') &&
+        selectedWireId &&
+        !snapshot?.selectedId
+      ) {
+        event.preventDefault()
+        requestWireDisconnect(selectedWireId)
+        return
+      }
+      const plainHandler = !mod && !event.altKey ? plainKeyHandlers[event.key.toLowerCase()] : undefined
+      if (plainHandler) {
+        plainHandler()
+        return
+      }
       const action = resolveShortcut(toKeyEventLike(event), {
         hasSelection: Boolean(snapshot?.selectedId),
       })
@@ -249,11 +520,29 @@ export function EditorPage() {
       window.removeEventListener('blur', onBlur)
       window.removeEventListener('pointercancel', onPointerCancel)
     }
-  }, [snapshot?.selectedId])
+  }, [
+    snapshot?.selectedId,
+    snapshot?.wiring.pending,
+    centerWidth,
+    setView,
+    toggleSimulation,
+    commandPaletteOpen,
+    exportModalOpen,
+    shortcutsOpen,
+    ercOpen,
+    pendingWireDisconnectId,
+    pendingPlacement,
+    cancelPlacement,
+    selectedWireId,
+    requestWireDisconnect,
+    canSplitWithAutoCollapse,
+    catalogOpen,
+  ])
 
   const actions: ProjectSceneActions = useMemo(
     () => ({
       onSelect: (id) => controllerRef.current?.select(id),
+      onSelectWire: (wireId) => setSelectedWireId(wireId),
       onPin: (endpoint) => controllerRef.current?.pin(endpoint),
       onDragStart: (id) => controllerRef.current?.beginDrag(id),
       onDragPreview: (pos) => controllerRef.current?.previewDrag(pos),
@@ -272,9 +561,10 @@ export function EditorPage() {
   }, [])
 
   return (
-    <div className="nexo-app nexo-app-editor" data-theme="light">
+    <div className={`nexo-app nexo-app-editor${zenMode ? ' is-zen' : ''}`} data-theme="light">
       <EditorHeader
         projectName={project?.name ?? 'Circuito sin título'}
+        onRenameProject={(name) => useEditorStore.getState().renameProject(name)}
         stats={{
           pieces: project?.components.length ?? 0,
           wires: wires.length,
@@ -283,27 +573,33 @@ export function EditorPage() {
         view={view}
         onViewChange={(newView) => {
           useNexoSession.getState().continueWork()
+          if (newView === 'split' && (!canShowSplit(centerWidth) || centerWidth < 1050) && catalogOpen) {
+            setCatalogOpen(false)
+          }
           setView(newView)
         }}
-        canSplit={canShowSplit(centerWidth)}
+        canSplit={canSplitWithAutoCollapse}
         isSimRunning={isSimRunning}
         simError={simError}
         onToggleSim={() => {
           useNexoSession.getState().continueWork()
-          if (!isSimRunning && project) {
-            executeSimulation(project)
-          }
-          toggleSimRunning()
+          if (project) toggleSimulation(project)
         }}
-        diagnosticsOpen={diagnosticsOpen}
+        diagnosticsOpen={ercOpen}
         onToggleDiagnostics={() => {
           useNexoSession.getState().continueWork()
-          setDiagnosticsOpen(!diagnosticsOpen)
+          ercTriggerRef.current = document.activeElement as HTMLElement | null
+          setErcOpen((prev) => !prev)
         }}
         ercViolationsCount={ercViolationsCount}
         hasErcError={hasErcError}
+        leftDockOpen={catalogOpen}
+        onToggleLeftDock={() => setCatalogOpen((prev) => !prev)}
         toolsOpen={toolsOpen}
         onToggleTools={(trigger) => toggleDrawer('tools', trigger)}
+        zenMode={zenMode}
+        onToggleZen={() => setZenMode((prev) => !prev)}
+        onOpenCommandPalette={() => setCommandPaletteOpen(true)}
         onUndo={() => {
           useNexoSession.getState().continueWork()
           controllerRef.current?.undo()
@@ -342,8 +638,22 @@ export function EditorPage() {
       </div>
 
       <div className="nx-workspace">
+        {!zenMode && (
+          <EditorToolRail
+            activeTool={activeCadTool}
+            onSelectTool={setActiveCadTool}
+            onOpenInsert={() => setCommandPaletteOpen(true)}
+            onRotateSelected={() => {
+              if (!snapshot?.selectedId) return
+              controllerRef.current?.rotate()
+            }}
+            canRotate={Boolean(snapshot?.selectedId)}
+            onOpenShortcuts={() => setShortcutsOpen(true)}
+          />
+        )}
+
         <EditorCatalogDrawer
-          catalogOpen={catalogOpen}
+          catalogOpen={!zenMode && catalogOpen}
           onClose={() => closeDrawer('catalog')}
           catalogRef={catalogRef}
           query={query}
@@ -357,18 +667,134 @@ export function EditorPage() {
             setCategory(c)
           }}
           catalog={catalog}
-          onAddPiece={addPiece}
+          onSelectCatalogPart={selectCatalogPart}
+          onStartPlacement={startPlacement}
+          inspectedTypeId={inspectedCatalogTypeId}
+          placingTypeId={pendingPlacement?.typeId ?? null}
+          draggingTypeId={draggingCatalogTypeId}
+          onCatalogDragStart={(typeId) => {
+            draggingCatalogTypeRef.current = typeId
+            setDraggingCatalogTypeId(typeId)
+          }}
+          onCatalogDragEnd={() => {
+            draggingCatalogTypeRef.current = null
+            setDraggingCatalogTypeId(null)
+            sceneRef.current?.setPlacementPreview(null)
+          }}
           windowWidth={windowWidth}
+          project={project ?? null}
+          selectedId={snapshot?.selectedId ?? null}
+          onSelectComponent={(id) => {
+            cancelPlacement()
+            controllerRef.current?.select(id)
+          }}
+          onFocusComponent={(id) => sceneRef.current?.locateProject(id)}
         />
 
         <div className="nx-editor-center" ref={centerRef}>
           <div className="nx-split">
             <section
               id="workspace-schematic"
-              className="nx-mount"
+              className={`nx-mount${draggingCatalogTypeId ? ' is-drop-target' : ''}${pendingPlacement ? ' is-placing' : ''}`}
               hidden={!showMount}
               style={split ? ({ flex: `0 0 ${schematicWidth}px` } as CSSProperties) : undefined}
               aria-label="Montaje 3D interactivo"
+              onPointerMove={(e) => {
+                lastPointerRef.current = { x: e.clientX, y: e.clientY }
+                if (pendingPlacement) {
+                  const res = sceneRef.current?.setPlacementPreview(
+                    pendingPlacement.typeId,
+                    e.clientX,
+                    e.clientY,
+                    pendingPlacement.rotation,
+                  )
+                  if (res && res.valid !== pendingPlacement.valid) {
+                    setPendingPlacement((prev) => (prev ? { ...prev, valid: res.valid } : null))
+                  }
+                }
+              }}
+              onPointerLeave={() => {
+                if (pendingPlacement) {
+                  sceneRef.current?.setPlacementPreview(null)
+                }
+              }}
+              onPointerDown={(e) => {
+                if (pendingPlacement && e.button === 0) {
+                  placementDownRef.current = { x: e.clientX, y: e.clientY }
+                } else {
+                  placementDownRef.current = null
+                }
+              }}
+              onPointerUp={(e) => {
+                if (!pendingPlacement || e.button !== 0 || !placementDownRef.current) return
+                const dist = Math.hypot(
+                  e.clientX - placementDownRef.current.x,
+                  e.clientY - placementDownRef.current.y,
+                )
+                placementDownRef.current = null
+                if (dist > 6) return
+                const target = e.target as HTMLElement
+                if (
+                  target.closest(
+                    'button, a, input, select, textarea, .cf-placement-hud, .cf-wire-bar, .nx-mount-hud-top, .nx-floating-dock',
+                  )
+                ) {
+                  return
+                }
+                e.stopPropagation()
+                const res = sceneRef.current?.setPlacementPreview(
+                  pendingPlacement.typeId,
+                  e.clientX,
+                  e.clientY,
+                  pendingPlacement.rotation,
+                )
+                if (res?.valid) {
+                  controllerRef.current?.add(
+                    pendingPlacement.typeId,
+                    res.position,
+                    pendingPlacement.rotation,
+                  )
+                  cancelPlacement()
+                } else {
+                  setMessage(
+                    'Posición ocupada o fuera del lienzo. Mueve el cursor o pulsa Esc para cancelar.',
+                  )
+                }
+              }}
+              onDragOver={(e) => {
+                const activeDrag = draggingCatalogTypeRef.current
+                if (activeDrag || e.dataTransfer.types.includes('text/circuitforge-type')) {
+                  e.preventDefault()
+                  e.dataTransfer.dropEffect = 'copy'
+                  if (activeDrag) {
+                    lastPointerRef.current = { x: e.clientX, y: e.clientY }
+                    sceneRef.current?.setPlacementPreview(activeDrag, e.clientX, e.clientY, 0)
+                  }
+                }
+              }}
+              onDragLeave={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                  sceneRef.current?.setPlacementPreview(null)
+                }
+              }}
+              onDrop={(e) => {
+                const droppedType =
+                  e.dataTransfer.getData('text/circuitforge-type') || draggingCatalogTypeRef.current
+                draggingCatalogTypeRef.current = null
+                setDraggingCatalogTypeId(null)
+                if (!droppedType) {
+                  sceneRef.current?.setPlacementPreview(null)
+                  return
+                }
+                e.preventDefault()
+                const res = sceneRef.current?.setPlacementPreview(droppedType, e.clientX, e.clientY, 0)
+                sceneRef.current?.setPlacementPreview(null)
+                if (res?.valid) {
+                  controllerRef.current?.add(droppedType, res.position, 0)
+                } else {
+                  setMessage('Suelta el componente sobre una zona libre del lienzo 3D.')
+                }
+              }}
             >
               <div className="nx-mount-hud-top">
                 <div
@@ -384,9 +810,9 @@ export function EditorPage() {
                 >
                   <span className="nx-hud-badge-dot" />
                   <span>
-                    {project?.components.length === 0
-                      ? 'Lienzo 3D listo · Añade componentes desde el catálogo'
-                      : `${project?.components.length} piezas · ${wires.length} cables · Snap magnético`}
+                    {(project?.components.length ?? 0) === 0
+                      ? 'Lienzo 3D listo · Añade componentes o pulsa Ctrl+K'
+                      : `${project?.components.length ?? 0} piezas · ${wires.length} cables · Snap magnético`}
                   </span>
                 </div>
 
@@ -403,44 +829,87 @@ export function EditorPage() {
                 totalWires={wires.length}
               />
 
-              {!snapshot?.wiring.pending && project?.components.length === 0 && (
-                <section className="nx-empty-guide" aria-label="Guía rápida de inicio">
-                  <span className="nx-empty-guide-eyebrow">Inicio rápido</span>
-                  <h2>Monta tu primer circuito en 3 pasos</h2>
-                  <ol className="nx-empty-guide-steps">
-                    <li>
-                      <strong>1. Elige piezas</strong>
-                      <span>Pulsa &ldquo;Añadir&rdquo; en el catálogo izquierdo (p. ej. Arduino UNO, LED o resistencia).</span>
-                    </li>
-                    <li>
-                      <strong>2. Conecta terminales</strong>
-                      <span>Haz clic en un pin dorado y luego en el contacto destino para trazar el cable.</span>
-                    </li>
-                    <li>
-                      <strong>3. Simula en vivo</strong>
-                      <span>Pulsa <strong>Simular DC</strong> arriba para ver tensiones, corrientes y actuadores.</span>
-                    </li>
-                  </ol>
-                  <div className="nx-empty-guide-actions">
+              {!snapshot?.wiring.pending && (project?.components.length ?? 0) === 0 && (
+                <section className="cf-cad-empty-strip" aria-label="Inicio rápido">
+                  <span className="cf-cad-empty-msg">
+                    Arrastra piezas del catálogo, pulsa <kbd className="cf-kbd">Ctrl+K</kbd> o inicia con una plantilla:
+                  </span>
+                  <div className="cf-cad-empty-actions">
                     <button
                       type="button"
-                      className="nx-button-primary nx-empty-guide-btn"
+                      className="nx-button nx-button-primary"
                       onClick={() => addPiece('esp32')}
                     >
-                      Empezar con ESP32
+                      + ESP32
                     </button>
+                    {CIRCUIT_TEMPLATES.slice(0, 3).map((tpl) => (
+                      <button
+                        key={tpl.id}
+                        type="button"
+                        className="nx-button"
+                        onClick={() => loadTemplateById(tpl.id)}
+                      >
+                        {tpl.name}
+                      </button>
+                    ))}
                   </div>
                 </section>
               )}
 
-              {!snapshot?.wiring.pending && (
-                <ActuatorControlHUD
-                  selectedComponent={selected}
-                  onUpdateParameter={(componentId, key, value) => {
-                    controllerRef.current?.updateParameter(componentId, key, value)
-                  }}
-                  onDeselect={() => controllerRef.current?.select(null)}
-                />
+              {!snapshot?.wiring.pending && selected && (
+                <Suspense fallback={null}>
+                  <ActuatorControlHUD
+                    selectedComponent={selected}
+                    onUpdateParameter={(componentId, key, value) => {
+                      controllerRef.current?.updateParameter(componentId, key, value)
+                    }}
+                    onDeselect={() => controllerRef.current?.select(null)}
+                  />
+                </Suspense>
+              )}
+
+              <ProbeCalloutHUD
+                component={selected ?? null}
+                active={activeCadTool === 'probe' && !snapshot?.wiring.pending}
+              />
+
+              {pendingPlacement && (
+                <div className="cf-placement-hud" role="status" aria-live="polite">
+                  <span
+                    className={`cf-placement-hud__dot${pendingPlacement.valid ? '' : ' is-invalid'}`}
+                  />
+                  <span>
+                    Colocando{' '}
+                    <strong>
+                      {CATALOG_INDEX.get(pendingPlacement.typeId)?.name ?? pendingPlacement.typeId}
+                    </strong>
+                    {' · '}Clic en lienzo · <kbd className="cf-kbd">R</kbd> rotar (
+                    {pendingPlacement.rotation}°) · <kbd className="cf-kbd">Esc</kbd> cancelar
+                  </span>
+                  <button
+                    type="button"
+                    className="nx-button cf-btn--compact"
+                    onClick={() => {
+                      cancelPlacement()
+                      setMessage('Colocación cancelada.')
+                    }}
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              )}
+
+              {selectedWireId && (
+                <section className="cf-wire-bar" aria-label="Cable seleccionado">
+                  <span>Cable {selectedWireId}</span>
+                  <button
+                    type="button"
+                    className="nx-button nx-button-destructive cf-btn--compact"
+                    onClick={() => requestWireDisconnect(selectedWireId)}
+                  >
+                    Desconectar cable
+                  </button>
+                </section>
               )}
 
               <NexoScene
@@ -460,6 +929,12 @@ export function EditorPage() {
                 onTopClick={() => {
                   setCameraView('top')
                   sceneRef.current?.setView('top')
+                }}
+                projectionMode={projectionMode}
+                onToggleProjection={() => {
+                  const next = projectionMode === 'perspective' ? 'orthographic' : 'perspective'
+                  setProjectionMode(next)
+                  sceneRef.current?.setProjectionMode(next)
                 }}
                 onFrameClick={() => {
                   sceneRef.current?.frameProject()
@@ -485,14 +960,32 @@ export function EditorPage() {
               aria-label="Firmware C++"
             >
               <header className="nx-code-header">
-                <div>
+                <div style={{ minWidth: 0 }}>
                   <h2>Firmware C++</h2>
                   <p>Código fuente embebido para microcontroladores (Arduino UNO / ESP32).</p>
                 </div>
                 <div className="nx-code-actions">
                   <button
                     type="button"
+                    className="nx-code-btn nx-code-btn--ghost"
+                    onClick={() => {
+                      if (!project) return
+                      const header = generateFirmwareDefines(project)
+                      setCode(code ? `${header}\n${code}` : header)
+                    }}
+                  >
+                    Insertar #define
+                  </button>
+                  <button
+                    type="button"
                     className="nx-code-btn"
+                    onClick={() => setExportModalOpen(true)}
+                  >
+                    Exportar .cir / .csv
+                  </button>
+                  <button
+                    type="button"
+                    className="nx-code-btn nx-code-btn--ghost"
                     onClick={() => {
                       navigator.clipboard?.writeText(code).catch(() => {})
                       setCopiedCode(true)
@@ -516,11 +1009,22 @@ export function EditorPage() {
                   >
                     Descargar main.cpp
                   </button>
+                  {split && (
+                    <button
+                      type="button"
+                      className="nx-code-btn nx-code-btn--ghost"
+                      title="Contraer panel C++ y volver a Solo 3D"
+                      onClick={() => setView('mount')}
+                    >
+                      Ocultar
+                    </button>
+                  )}
                 </div>
               </header>
 
               <textarea
                 className="nx-code-textarea"
+                aria-label="Código fuente C++ de firmware"
                 value={code}
                 onChange={(e) => {
                   useNexoSession.getState().continueWork()
@@ -534,7 +1038,7 @@ export function EditorPage() {
         </div>
 
         <EditorInspectorDrawer
-          toolsOpen={toolsOpen}
+          toolsOpen={!zenMode && toolsOpen}
           onClose={() => closeDrawer('tools')}
           toolsRef={toolsRef}
           tool={tool}
@@ -544,6 +1048,8 @@ export function EditorPage() {
           }}
           selected={selected ?? null}
           fixture={fixture}
+          inspectedCatalogTypeId={!selected ? inspectedCatalogTypeId : null}
+          onStartCatalogPlacement={startPlacement}
           project={project ?? null}
           controller={controllerRef.current}
           setMessage={setMessage}
@@ -555,37 +1061,110 @@ export function EditorPage() {
             setNotes(n)
           }}
           windowWidth={windowWidth}
-          onWireRemove={(id) => {
-            useNexoSession.getState().continueWork()
-            controllerRef.current?.removeWire(id)
-          }}
+          onWireRemove={(id) => requestWireDisconnect(id)}
         />
       </div>
 
-      <TelemetryDashboardTray
-        open={diagnosticsOpen}
-        onToggle={() => {
-          useNexoSession.getState().continueWork()
-          setDiagnosticsOpen(!diagnosticsOpen)
-        }}
-        project={project ?? null}
-        wiringError={snapshot?.wiring.error}
-        onSelectComponent={(id) => controllerRef.current?.select(id)}
-      />
+      {!zenMode && diagnosticsOpen && (
+        <Suspense fallback={null}>
+          <TelemetryDashboardTray
+            open={diagnosticsOpen}
+            onToggle={() => {
+              useNexoSession.getState().continueWork()
+              setDiagnosticsOpen(!diagnosticsOpen)
+            }}
+            project={project ?? null}
+            wiringError={snapshot?.wiring.error}
+            onSelectComponent={(id) => {
+              controllerRef.current?.select(id)
+              sceneRef.current?.locateProject(id)
+            }}
+          />
+        </Suspense>
+      )}
 
-      <footer className="nx-statusbar">
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-          <span className="nx-hud-badge-dot" />
-          <span>CircuitForge 3D &bull; Reglas ERC y validación física activas</span>
-        </span>
+      {!zenMode && (
+        <EditorStatusBar
+          activeTool={activeCadTool}
+          selectedId={snapshot?.selectedId ?? null}
+          hasPendingWire={Boolean(snapshot?.wiring.pending)}
+          ercViolationsCount={ercViolationsCount}
+          hasErcError={hasErcError}
+          ercOpen={ercOpen}
+          bottomDockOpen={diagnosticsOpen}
+          onToggleBottomDock={() => {
+            useNexoSession.getState().continueWork()
+            setDiagnosticsOpen((prev) => !prev)
+          }}
+          onToggleDiagnostics={() => {
+            useNexoSession.getState().continueWork()
+            ercTriggerRef.current = document.activeElement as HTMLElement | null
+            setErcOpen((prev) => !prev)
+          }}
+        />
+      )}
 
-        <span role="status">
-          {snapshot?.wiring.error ??
-            (snapshot?.wiring.pending
-              ? `Conectando desde ${snapshot.wiring.pending.componentId}.${snapshot.wiring.pending.pinId}`
-              : message || 'Listo para editar')}
-        </span>
-      </footer>
+      <Suspense fallback={null}>
+        {ercOpen && (
+          <ErcOverlayPanel
+            open={ercOpen}
+            onClose={() => setErcOpen(false)}
+            violations={ercViolations}
+            project={project ?? null}
+            selectedId={snapshot?.selectedId ?? null}
+            onLocateComponent={(id) => {
+              controllerRef.current?.select(id)
+              sceneRef.current?.locateProject(id)
+            }}
+            triggerRef={ercTriggerRef}
+          />
+        )}
+        {commandPaletteOpen && (
+          <CommandPalette
+            open={commandPaletteOpen}
+            onClose={() => setCommandPaletteOpen(false)}
+            onAddComponent={addPiece}
+            onLoadTemplate={loadTemplateById}
+            onToggleSim={() => {
+              useNexoSession.getState().continueWork()
+              if (project) toggleSimulation(project)
+            }}
+            onSetView={(newView) => {
+              useNexoSession.getState().continueWork()
+              setView(newView)
+            }}
+            onToggleLeftDock={() => setCatalogOpen((prev) => !prev)}
+            onToggleRightDock={() => setToolsOpen((prev) => !prev)}
+            onToggleBottomDock={() => setDiagnosticsOpen((prev) => !prev)}
+            onToggleZen={() => setZenMode((prev) => !prev)}
+            onUndo={() => controllerRef.current?.undo()}
+            onRedo={() => controllerRef.current?.redo()}
+            onFrame={() => sceneRef.current?.frameProject()}
+            onOpenExport={() => setExportModalOpen(true)}
+            onNavigate={(to) => navigate(to)}
+          />
+        )}
+        {shortcutsOpen && (
+          <ShortcutsModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+        )}
+        {exportModalOpen && project && (
+          <ExportModal
+            open={exportModalOpen}
+            onClose={() => setExportModalOpen(false)}
+            project={project}
+            firmwareCode={code}
+            notes={notes}
+          />
+        )}
+        {pendingWireDisconnectId && (
+          <WireConfirmDialog
+            wire={wires.find((w) => w.id === pendingWireDisconnectId) ?? null}
+            project={project ?? null}
+            onCancel={() => setPendingWireDisconnectId(null)}
+            onConfirm={confirmWireDisconnect}
+          />
+        )}
+      </Suspense>
     </div>
   )
 }

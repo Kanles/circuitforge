@@ -36,6 +36,16 @@ export default defineConfig({
           if (id.includes('node_modules/react-router')) return 'router'
           if (id.includes('node_modules/react')) return 'react'
           if (id.includes('node_modules/three')) return 'three'
+          if (id.includes('node_modules/zustand')) return 'state-vendor'
+          if (id.includes('/packages/netlist/') || id.includes('\\packages\\netlist\\')) {
+            return 'domain-catalog'
+          }
+          if (id.includes('/packages/validation/') || id.includes('\\packages\\validation\\')) {
+            return 'domain-erc'
+          }
+          if (id.includes('/packages/solver/') || id.includes('\\packages\\solver\\')) {
+            return 'spice-solver'
+          }
           return undefined
         },
       },

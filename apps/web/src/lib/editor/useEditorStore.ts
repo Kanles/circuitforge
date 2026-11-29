@@ -66,7 +66,7 @@ export interface EditorState {
   /** Componente seleccionado, o `null`. No forma parte del historial. */
   selectedId: string | null
 
-  addComponent: (typeId: string, position: CanvasPosition) => string
+  addComponent: (typeId: string, position: CanvasPosition, rotation?: Rotation) => string
   moveComponent: (id: string, position: CanvasPosition) => void
   rotateComponent: (id: string) => void
   removeComponent: (id: string) => void
@@ -84,6 +84,8 @@ export interface EditorState {
   undo: () => void
   redo: () => void
   reset: () => void
+  loadProject: (project: Project) => void
+  renameProject: (name: string) => void
 }
 
 /**
@@ -157,34 +159,30 @@ function prefixFor(typeId: string, category: Category | undefined): string {
  * Es el mismo problema —y la misma solución— que el contador `nextNetSeq` del
  * netlist, y por la misma razón.
  */
-const idCounters = new Map<string, number>()
-
-/**
- * Genera el siguiente id libre para un prefijo dado.
- *
- * Usa el contador monótono. Si el prefijo no tiene contador todavía, lo
- * inicializa desde el mayor sufijo visible, que es una aproximación
- * conservadora: nunca reutiliza un id que exista en pantalla.
- */
-function nextComponentId(components: Component[], prefix: string): string {
-  const known = idCounters.get(prefix)
+function nextComponentId(
+  project: Project,
+  prefix: string,
+): { id: string; nextSeq: number } {
+  const known = project.nextComponentSeq?.[prefix]
+  let max = known ?? 0
 
   if (known === undefined) {
-    let max = 0
-    const pattern = new RegExp(`^${prefix}(\\d+)$`)
-    for (const component of components) {
+    const escaped = prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const pattern = new RegExp(`^${escaped}(\\d+)$`)
+    for (const component of project.components) {
       const digits = pattern.exec(component.id)?.[1]
       if (digits === undefined) continue
       const n = Number.parseInt(digits, 10)
       if (Number.isFinite(n) && n > max) max = n
     }
-    idCounters.set(prefix, max + 1)
-    return `${prefix}${max + 1}`
   }
 
-  const next = known + 1
-  idCounters.set(prefix, next)
-  return `${prefix}${next}`
+  const usedIds = new Set(project.components.map((c) => c.id))
+  let seq = max + 1
+  while (usedIds.has(`${prefix}${seq}`)) {
+    seq += 1
+  }
+  return { id: `${prefix}${seq}`, nextSeq: seq }
 }
 
 /**
@@ -224,21 +222,28 @@ function nextRotation(current: Rotation): Rotation {
  * Los pines salen de la biblioteca: el netlist no los inventa. Un `typeId`
  * desconocido produce un componente sin pines en vez de romper.
  */
-function createComponent(id: string, typeId: string, position: CanvasPosition): Component {
+function createComponent(
+  id: string,
+  typeId: string,
+  position: CanvasPosition,
+  rotation: Rotation = 0,
+): Component {
   const fixture = COMPONENT_INDEX.get(typeId)
   return {
     id,
     typeId,
-    position: { x: position.x, y: position.y, rotation: 0 },
+    position: { x: position.x, y: position.y, rotation },
     params: getDefaultParameters(typeId),
     pins: (fixture?.pins ?? []).map((pin) => ({ pinId: pin.id, type: pin.type, netId: null })),
   }
 }
 
+const STATIC_CATALOG: Catalog = buildCatalog()
+
 /** A complete hypothetical edit is checked once, before any history/selection mutation. */
 function safeCandidate(candidate: Project): Project {
   const project = recomputeNets(candidate)
-  const blocking = ruleV1(project, buildCatalog())[0]
+  const blocking = ruleV1(project, STATIC_CATALOG)[0]
   if (blocking) throw new Error(blocking.message)
   return { ...project, metadata: { ...project.metadata, updatedAt: new Date().toISOString() } }
 }
@@ -247,24 +252,33 @@ const editError = (error: unknown): EditResult => ({
   error: error instanceof Error ? error.message : 'No se puede realizar esta edición.',
 })
 
+let lastParamEdit: { componentId: string; key: string; at: number } | null = null
+const PARAM_COALESCE_MS = 500
+const initialProject = createEmptyProject('draft', 'Circuito sin título')
+
 export const useEditorStore = create<EditorState>((set, get) => ({
-  history: createHistory(createEmptyProject('draft', 'Circuito sin título')),
-  project: createEmptyProject('draft', 'Circuito sin título'),
+  history: createHistory(initialProject),
+  project: initialProject,
   selectedId: null,
 
-  addComponent: (typeId, position) => {
+  addComponent: (typeId, position, rotation = 0) => {
+    lastParamEdit = null
     const { history } = get()
     const fixture = CATALOG_INDEX.get(typeId)
     // El prefijo sale del `typeId` cuando la categoria no basta: `gnd_ref` es
     // `source` para la taxonomia electrica, pero se rotula `GND`, no `V`.
     const prefix =
       COMPONENT_INDEX.get(typeId)?.referencePrefix ?? prefixFor(typeId, fixture?.category)
-    const id = nextComponentId(history.present.components, prefix)
-    const component = createComponent(id, typeId, position)
+    const { id, nextSeq } = nextComponentId(history.present, prefix)
+    const component = createComponent(id, typeId, position, rotation)
 
     const next: Project = {
       ...history.present,
       components: [...history.present.components, component],
+      nextComponentSeq: {
+        ...history.present.nextComponentSeq,
+        [prefix]: nextSeq,
+      },
       metadata: { ...history.present.metadata, updatedAt: new Date().toISOString() },
     }
 
@@ -332,7 +346,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     const { history } = get()
     const project = history.present
 
-    const check = canConnect(project, a, b, buildCatalog())
+    const check = canConnect(project, a, b, STATIC_CATALOG)
     if (!check.allowed) {
       return {
         ok: false,
@@ -425,7 +439,16 @@ export const useEditorStore = create<EditorState>((set, get) => ({
           item.id === componentId ? { ...item, params: { ...item.params, [key]: value } } : item,
         ),
       })
-      const nextHistory = push(history, next)
+      const now = Date.now()
+      const shouldCoalesce =
+        lastParamEdit !== null &&
+        lastParamEdit.componentId === componentId &&
+        lastParamEdit.key === key &&
+        now - lastParamEdit.at < PARAM_COALESCE_MS
+      lastParamEdit = { componentId, key, at: now }
+      const nextHistory = shouldCoalesce
+        ? { ...history, present: next, future: [] }
+        : push(history, next)
       set({ history: nextHistory, project: nextHistory.present })
       return { ok: true }
     } catch (error) {
@@ -434,6 +457,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   undo: () => {
+    lastParamEdit = null
     const { history } = get()
     const nextHistory = undo(history)
     if (nextHistory === history) return
@@ -441,6 +465,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   redo: () => {
+    lastParamEdit = null
     const { history } = get()
     const nextHistory = redo(history)
     if (nextHistory === history) return
@@ -448,11 +473,26 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   reset: () => {
+    lastParamEdit = null
     const fresh = createEmptyProject('draft', 'Circuito sin título')
-    // Los contadores de id también se reinician: si no, tras un reset el primer
-    // componente nuevo sería `R7` en vez de `R1`, que es desconcertante.
-    idCounters.clear()
     set({ history: createHistory(fresh), project: fresh, selectedId: null })
+  },
+
+  loadProject: (project) => {
+    lastParamEdit = null
+    set({ history: createHistory(project), project, selectedId: null })
+  },
+
+  renameProject: (name) => {
+    const trimmed = name.trim()
+    if (!trimmed) return
+    const { history } = get()
+    if (history.present.name === trimmed) return
+    const nextProject = { ...history.present, name: trimmed }
+    set({
+      history: { ...history, present: nextProject },
+      project: nextProject,
+    })
   },
 }))
 

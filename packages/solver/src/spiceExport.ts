@@ -184,6 +184,18 @@ function formatSourceElement(
   return []
 }
 
+const DIODE_MODELS: Record<string, string> = {
+  diode: 'DMOD_1N4148',
+  diode_zener: 'DMOD_ZENER',
+  diode_schottky: 'DMOD_SCHOTTKY',
+  led: 'DMOD_LED',
+}
+
+function getUnitFactor(def: ComponentDefinition, key: string, table: Record<string, number>): number {
+  const unit = (def.parameters.find((p) => p.key === key) as { unit?: string } | undefined)?.unit
+  return (unit ? table[unit] : undefined) ?? 1
+}
+
 function formatSemiconductorOrReactive(
   comp: Component,
   def: ComponentDefinition,
@@ -191,45 +203,42 @@ function formatSemiconductorOrReactive(
   lookup: NodeLookup,
 ): string[] {
   const compId = sanitizeNode(comp.id)
-
-  if (comp.typeId === 'diode') {
+  const diodeModel = DIODE_MODELS[comp.typeId]
+  if (diodeModel) {
     const nA = lookup(nodeOf(pinNet, comp.id, 'anode'))
     const nK = lookup(nodeOf(pinNet, comp.id, 'cathode'))
-    return [`D_${compId} ${nA} ${nK} DMOD_1N4148`]
+    return [`D_${compId} ${nA} ${nK} ${diodeModel}`]
   }
-
-  if (comp.typeId === 'led') {
-    const nA = lookup(nodeOf(pinNet, comp.id, 'anode'))
-    const nK = lookup(nodeOf(pinNet, comp.id, 'cathode'))
-    return [`D_${compId} ${nA} ${nK} DMOD_LED`]
+  if (comp.typeId === 'relay_spdt') {
+    const nCoilA = lookup(nodeOf(pinNet, comp.id, 'coil_a'))
+    const nCoilB = lookup(nodeOf(pinNet, comp.id, 'coil_b'))
+    return [`R_${compId}_coil ${nCoilA} ${nCoilB} 100`]
   }
-
+  if (comp.typeId === 'varistor_mov') {
+    const nA = lookup(nodeOf(pinNet, comp.id, 'a'))
+    const nB = lookup(nodeOf(pinNet, comp.id, 'b'))
+    return [`R_${compId}_mov ${nA} ${nB} 1000000`]
+  }
   if (
     comp.typeId === 'capacitor' ||
     comp.typeId === 'capacitor_ceramic' ||
     comp.typeId === 'capacitor_film'
   ) {
-    const cVal = paramNum(comp, 'capacitance', 100)
-    const unit = (
-      def.parameters.find((p) => p.key === 'capacitance') as { unit?: string } | undefined
-    )?.unit
-    const farads = unit === 'uf' ? cVal * 1e-6 : unit === 'nf' ? cVal * 1e-9 : cVal * 1e-12
+    const farads =
+      paramNum(comp, 'capacitance', 100) *
+      getUnitFactor(def, 'capacitance', { uf: 1e-6, nf: 1e-9, pf: 1e-12 })
     const nA = lookup(nodeOf(pinNet, comp.id, 'a'))
     const nB = lookup(nodeOf(pinNet, comp.id, 'b'))
     return [`C_${compId} ${nA} ${nB} ${farads}`]
   }
-
   if (comp.typeId === 'inductor') {
-    const lVal = paramNum(comp, 'inductance', 10)
-    const unit = (
-      def.parameters.find((p) => p.key === 'inductance') as { unit?: string } | undefined
-    )?.unit
-    const henries = unit === 'mh' ? lVal * 1e-3 : unit === 'uh' ? lVal * 1e-6 : lVal
+    const henries =
+      paramNum(comp, 'inductance', 10) *
+      getUnitFactor(def, 'inductance', { mh: 1e-3, uh: 1e-6, h: 1 })
     const nA = lookup(nodeOf(pinNet, comp.id, 'a'))
     const nB = lookup(nodeOf(pinNet, comp.id, 'b'))
     return [`L_${compId} ${nA} ${nB} ${henries}`]
   }
-
   return []
 }
 
@@ -264,7 +273,9 @@ function buildNodeLookup(
       comp.typeId === 'switch_spst' ||
       comp.typeId === 'pushbutton' ||
       comp.typeId === 'reed_switch' ||
-      comp.typeId === 'switch_spdt'
+      comp.typeId === 'switch_spdt' ||
+      comp.typeId === 'relay_spdt' ||
+      comp.typeId === 'dip_switch_4'
     ) {
       const pairs = getInternalContactPairs(comp)
       for (const [pA, pB] of pairs) {
@@ -298,7 +309,8 @@ export function exportSpiceNetlist(
   project: Project,
   options?: SpiceExportOptions,
 ): SpiceExportResult {
-  const title = options?.title ?? project.name ?? 'CircuitForge Export'
+  const rawTitle = options?.title ?? project.name ?? 'CircuitForge Export'
+  const title = rawTitle.replace(/[\r\n]+/g, ' ').trim() || 'CircuitForge Export'
   const includeOp = options?.includeOpCommand ?? true
   const includeModels = options?.includeModels ?? true
 
@@ -335,6 +347,8 @@ export function exportSpiceNetlist(
     lines.push('')
     lines.push('* ─── Modelos Semiconductores ───')
     lines.push('.MODEL DMOD_1N4148 D (IS=2.52n RS=0.568 N=1.752 CJO=4p)')
+    lines.push('.MODEL DMOD_ZENER D (IS=1e-14 RS=1.0 BV=5.1 IBV=5m)')
+    lines.push('.MODEL DMOD_SCHOTTKY D (IS=1e-6 RS=0.5 N=1.05)')
     lines.push('.MODEL DMOD_LED D (IS=1e-18 RS=10 N=2.0)')
   }
 
@@ -352,4 +366,53 @@ export function exportSpiceNetlist(
     nodeMapping,
     elementCount,
   }
+}
+
+function escapeCsvCell(value: string): string {
+  if (/[",\n\r]/.test(value)) {
+    return `"${value.replace(/"/g, '""')}"`
+  }
+  return value
+}
+
+/** Genera la lista de materiales (BOM) en formato CSV agrupada por tipo y parámetros. */
+export function exportBomCsv(project: Project): string {
+  const groups = new Map<
+    string,
+    { refs: string[]; name: string; typeId: string; paramsText: string }
+  >()
+
+  for (const comp of project.components) {
+    const def = COMPONENT_INDEX.get(comp.typeId)
+    const sortedParams = Object.entries(comp.params)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([k, v]) => `${k}=${String(v)}`)
+      .join('; ')
+    const key = `${comp.typeId}::${sortedParams}`
+    const existing = groups.get(key)
+    if (existing) {
+      existing.refs.push(comp.id)
+    } else {
+      groups.set(key, {
+        refs: [comp.id],
+        name: def?.name ?? comp.typeId,
+        typeId: comp.typeId,
+        paramsText: sortedParams || '-',
+      })
+    }
+  }
+
+  const rows = ['Cantidad,Referencias,Componente,Tipo,Parametros']
+  for (const group of groups.values()) {
+    rows.push(
+      [
+        String(group.refs.length),
+        escapeCsvCell(group.refs.join(' ')),
+        escapeCsvCell(group.name),
+        escapeCsvCell(group.typeId),
+        escapeCsvCell(group.paramsText),
+      ].join(','),
+    )
+  }
+  return `${rows.join('\n')}\n`
 }

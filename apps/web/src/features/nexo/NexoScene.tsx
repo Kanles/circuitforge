@@ -34,6 +34,7 @@ function NexoSceneComponent({ mode, snapshot, actions, onReady, className }: Nex
     let ownedApi: SceneAPI | null = null
     const forwardingActions: ProjectSceneActions = {
       onSelect: (id) => actionsRef.current?.onSelect(id),
+      onSelectWire: (wireId) => actionsRef.current?.onSelectWire?.(wireId),
       onPin: (endpoint) => actionsRef.current?.onPin(endpoint),
       onDragStart: (id) => actionsRef.current?.onDragStart(id),
       onDragPreview: (position) => actionsRef.current?.onDragPreview(position),

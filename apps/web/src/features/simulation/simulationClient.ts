@@ -6,7 +6,7 @@
  */
 
 import type { Project } from '@circuitforge/netlist'
-import { type DCResult, solveDC } from '@circuitforge/solver'
+import type { DCResult } from '@circuitforge/solver'
 import type { SimulationWorkerRequest, SimulationWorkerResponse } from './simulationWorker'
 
 export interface SimulationExecution {
@@ -53,7 +53,8 @@ class SimulationClient {
       })
     }
 
-    // Fallback síncrono para pruebas en Vitest o entornos sin Worker
+    // Fallback síncrono dinámico para pruebas en Vitest o entornos sin Worker
+    const { solveDC } = await import('@circuitforge/solver')
     const t0 = performance.now()
     const result = solveDC(project)
     return { result, durationMs: performance.now() - t0 }

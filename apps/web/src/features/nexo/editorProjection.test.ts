@@ -13,6 +13,7 @@ import {
   type AnchorsByType,
   deriveWireSegments,
   findProjectPosition,
+  isProjectPositionFree,
   MODEL_FOOTPRINTS,
   MODEL_SCALE,
   pinWorld,
@@ -365,5 +366,14 @@ describe('footprint-aware placement', () => {
       }
       items.push(component(`U${i + 2}`, typeId, next.x, next.y))
     }
+  })
+
+  it('validates free and overlapping positions across 0/90/180/270 rotations', () => {
+    const items: Component[] = [component('U1', 'esp32', 0, 0, 90)]
+    expect(isProjectPositionFree([], 'resistor', { x: 0, y: 0 }, 0)).toBe(true)
+    expect(isProjectPositionFree(items, 'resistor', { x: 0, y: 0 }, 0)).toBe(false)
+    expect(isProjectPositionFree(items, 'resistor', { x: 24, y: 24 }, 90)).toBe(false)
+    expect(isProjectPositionFree(items, 'resistor', { x: 240, y: 0 }, 180)).toBe(true)
+    expect(isProjectPositionFree(items, 'resistor', { x: 0, y: 240 }, 270)).toBe(true)
   })
 })

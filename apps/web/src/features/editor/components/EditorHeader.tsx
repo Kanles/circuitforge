@@ -5,12 +5,13 @@
  * los controles de simulación MNA, el badge de reglas ERC y los disparadores de herramientas.
  */
 
-import React from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { SegmentedControl, type SegmentedOption } from './SegmentedControl'
 
 export interface EditorHeaderProps {
   projectName: string
+  onRenameProject?: ((name: string) => void) | undefined
   stats: {
     pieces: number
     wires: number
@@ -26,8 +27,13 @@ export interface EditorHeaderProps {
   onToggleDiagnostics: () => void
   ercViolationsCount: number
   hasErcError: boolean
+  leftDockOpen?: boolean | undefined
+  onToggleLeftDock?: (() => void) | undefined
   toolsOpen: boolean
   onToggleTools: (trigger: HTMLButtonElement) => void
+  zenMode?: boolean | undefined
+  onToggleZen?: (() => void) | undefined
+  onOpenCommandPalette?: (() => void) | undefined
   onUndo: () => void
   onRedo: () => void
   canUndoState?: boolean | undefined
@@ -37,9 +43,96 @@ export interface EditorHeaderProps {
   toolsTriggerRef?: React.RefObject<HTMLButtonElement | null> | undefined
 }
 
+const ProjectTitleEditor: React.FC<{
+  projectName: string
+  onRenameProject?: ((name: string) => void) | undefined
+}> = ({ projectName, onRenameProject }) => {
+  const [editingName, setEditingName] = useState(false)
+  const [draftName, setDraftName] = useState(projectName)
+  const renameInputRef = useRef<HTMLInputElement | null>(null)
+
+  useEffect(() => {
+    if (editingName) renameInputRef.current?.focus()
+  }, [editingName])
+
+  function commitRename() {
+    setEditingName(false)
+    const trimmed = draftName.trim()
+    if (trimmed && trimmed !== projectName) onRenameProject?.(trimmed)
+  }
+
+  if (editingName && onRenameProject) {
+    return (
+      <input
+        ref={renameInputRef}
+        className="cf-inline-rename"
+        type="text"
+        value={draftName}
+        aria-label="Nombre del proyecto"
+        onChange={(e) => setDraftName(e.target.value)}
+        onBlur={commitRename}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') commitRename()
+          if (e.key === 'Escape') {
+            setDraftName(projectName)
+            setEditingName(false)
+          }
+        }}
+      />
+    )
+  }
+
+  return (
+    <button
+      type="button"
+      className="cf-project-name-btn"
+      title={onRenameProject ? 'Haz clic para renombrar el proyecto' : undefined}
+      onClick={() => {
+        if (!onRenameProject) return
+        setDraftName(projectName)
+        setEditingName(true)
+      }}
+    >
+      <span className="nx-project-name">{projectName}</span>
+    </button>
+  )
+}
+
+const ErcStatusButton: React.FC<{
+  diagnosticsOpen: boolean
+  onToggleDiagnostics: () => void
+  ercViolationsCount: number
+  hasErcError: boolean
+}> = ({ diagnosticsOpen, onToggleDiagnostics, ercViolationsCount, hasErcError }) => {
+  const dotColor = hasErcError ? '#ef4444' : ercViolationsCount > 0 ? '#f59e0b' : '#10b981'
+  return (
+    <button
+      type="button"
+      className="nx-button cf-erc-trigger"
+      data-active={diagnosticsOpen}
+      onClick={onToggleDiagnostics}
+      aria-expanded={diagnosticsOpen}
+      aria-controls="erc-overlay-panel"
+      title="Ver reglas eléctricas ERC"
+    >
+      <span
+        aria-hidden="true"
+        style={{ width: 6, height: 6, borderRadius: '50%', background: dotColor }}
+      />
+      <span>ERC</span>
+      {ercViolationsCount > 0 && (
+        <span className="cf-erc-count" data-error={hasErcError}>
+          {ercViolationsCount}
+        </span>
+      )}
+    </button>
+  )
+}
+
 const EditorHeaderComponent: React.FC<EditorHeaderProps> = ({
   projectName,
-  stats,
+  onRenameProject,
+  stats: _stats,
   view,
   onViewChange,
   canSplit,
@@ -50,10 +143,17 @@ const EditorHeaderComponent: React.FC<EditorHeaderProps> = ({
   onToggleDiagnostics,
   ercViolationsCount,
   hasErcError,
+  leftDockOpen,
+  onToggleLeftDock,
   toolsOpen,
   onToggleTools,
+  zenMode,
+  onToggleZen,
+  onOpenCommandPalette,
   onUndo,
   onRedo,
+  canUndoState,
+  canRedoState,
   wiringPending,
   onCancelWiring,
   toolsTriggerRef,
@@ -61,7 +161,8 @@ const EditorHeaderComponent: React.FC<EditorHeaderProps> = ({
   const viewOptions: readonly SegmentedOption<'mount' | 'code' | 'split'>[] = [
     {
       value: 'mount',
-      label: '3D Montaje',
+      label: '3D',
+      title: 'Montaje 3D (1)',
       icon: (
         <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
           <path d="M8 2l6 3.5v5L8 14l-6-3.5v-5L8 2z" />
@@ -71,7 +172,8 @@ const EditorHeaderComponent: React.FC<EditorHeaderProps> = ({
     },
     {
       value: 'code',
-      label: 'C++ Firmware',
+      label: 'C++',
+      title: 'Firmware C++ (2)',
       icon: (
         <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
           <path d="M5 4L2 8l3 4M11 4l3 4-3 4" />
@@ -80,9 +182,11 @@ const EditorHeaderComponent: React.FC<EditorHeaderProps> = ({
     },
     {
       value: 'split',
-      label: 'Vista Dividida',
+      label: 'Dividida',
       disabled: !canSplit,
-      title: !canSplit ? 'Amplía la ventana para ver simultáneamente el montaje 3D y el código' : undefined,
+      title: !canSplit
+        ? 'Amplía la ventana para ver simultáneamente el montaje 3D y el código'
+        : 'Vista dividida 3D + Firmware C++ (3)',
       icon: (
         <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
           <rect x="2" y="2" width="12" height="12" rx="2" />
@@ -93,16 +197,17 @@ const EditorHeaderComponent: React.FC<EditorHeaderProps> = ({
   ]
 
   return (
-    <header className="nx-header">
+    <header className="nx-header cf-cad-header">
       <div className="nx-brand">
-        <Link to="/" className="nx-logo">
-          CircuitForge <span className="nx-logo-arrow">↗</span>
+        <Link to="/proyectos" className="nx-logo cf-cad-logo" title="Volver al Project Hub">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <rect x="3" y="3" width="14" height="14" rx="3" />
+            <path d="M7 10h6M10 7v6" />
+          </svg>
+          <span>CF</span>
         </Link>
         <div className="nx-project-info">
-          <span className="nx-project-name">{projectName}</span>
-          <span className="nx-stats-badge">
-            {stats.pieces} {stats.pieces === 1 ? 'pieza' : 'piezas'} &bull; {stats.wires} cables &bull; {stats.nets} redes
-          </span>
+          <ProjectTitleEditor projectName={projectName} onRenameProject={onRenameProject} />
         </div>
       </div>
 
@@ -114,16 +219,32 @@ const EditorHeaderComponent: React.FC<EditorHeaderProps> = ({
           ariaLabel="Modo de visualización del editor"
         />
 
+        {onOpenCommandPalette && (
+          <button
+            type="button"
+            className="cf-cmdk-trigger"
+            onClick={onOpenCommandPalette}
+            title="Paleta de comandos e inserción (Ctrl+K)"
+            aria-label="Abrir paleta de comandos (Ctrl+K)"
+          >
+            <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <circle cx="7" cy="7" r="4.5" />
+              <path d="M10.5 10.5L14 14" />
+            </svg>
+            <kbd className="cf-kbd">Ctrl+K</kbd>
+          </button>
+        )}
+
         {wiringPending && (
           <div className="nx-toolbar-status-badge">
-            <span>⚡ Conectando {wiringPending.componentId}.{wiringPending.pinId}</span>
+            <span>Conectando {wiringPending.componentId}.{wiringPending.pinId}</span>
             {onCancelWiring && (
               <button
                 type="button"
                 onClick={onCancelWiring}
                 className="nx-cancel-wiring-btn"
               >
-                Cancelar (Esc)
+                Esc
               </button>
             )}
           </div>
@@ -131,90 +252,94 @@ const EditorHeaderComponent: React.FC<EditorHeaderProps> = ({
       </div>
 
       <div className="nx-actions">
-        {/* Botón Simular DC (Web Worker MNA) */}
         <button
           type="button"
-          className={`nx-sim-toolbar-btn ${isSimRunning ? 'active' : ''}`}
+          className={`nx-button nx-button-primary nx-sim-toolbar-btn${simError ? ' is-error' : isSimRunning ? ' active' : ''}`}
           onClick={onToggleSim}
-          title="Ejecutar o pausar la simulación eléctrica MNA en segundo plano (Web Worker)"
+          title="Ejecutar o pausar simulación DC MNA (F5)"
           aria-pressed={isSimRunning}
         >
-          <span className="nx-sim-dot" data-status={simError ? 'error' : isSimRunning ? 'active' : 'idle'} />
-          <span>{isSimRunning ? 'Simulando' : 'Simular DC'}</span>
+          <span
+            className="nx-sim-dot"
+            data-status={simError ? 'error' : isSimRunning ? 'active' : 'idle'}
+            aria-hidden="true"
+          />
+          <span>{simError ? 'Error MNA' : isSimRunning ? 'Simulando' : 'Simular DC'}</span>
         </button>
-
-        <Link to="/biblioteca" className="nx-button">
-          Biblioteca
-        </Link>
 
         <button
           type="button"
-          className="nx-button"
+          className="nx-button nx-button-secondary cf-icon-btn"
           onClick={onUndo}
+          disabled={canUndoState === false}
+          title="Deshacer (Ctrl+Z)"
           aria-label="Deshacer último cambio"
         >
-          Deshacer
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+            <path d="M4 6H11a3 3 0 1 1 0 6H7" />
+            <path d="M6.5 3.5L4 6l2.5 2.5" />
+          </svg>
         </button>
 
         <button
           type="button"
-          className="nx-button"
+          className="nx-button nx-button-secondary cf-icon-btn"
           onClick={onRedo}
+          disabled={canRedoState === false}
+          title="Rehacer (Ctrl+Y)"
           aria-label="Rehacer último cambio"
         >
-          Rehacer
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+            <path d="M12 6H5a3 3 0 1 0 0 6h4" />
+            <path d="M9.5 3.5L12 6l-2.5 2.5" />
+          </svg>
         </button>
 
-        <button
-          type="button"
-          className="nx-button"
-          onClick={onToggleDiagnostics}
-          aria-expanded={diagnosticsOpen}
-          style={
-            diagnosticsOpen
-              ? { borderColor: 'var(--nx-accent)', color: 'var(--nx-accent)' }
-              : undefined
-          }
-        >
-          <span
-            style={{
-              width: 6,
-              height: 6,
-              borderRadius: '50%',
-              background: hasErcError
-                ? '#ef4444'
-                : ercViolationsCount > 0
-                  ? '#f59e0b'
-                  : '#10b981',
-            }}
-          />
-          <span>Reglas ERC</span>
-          {ercViolationsCount > 0 && (
-            <span
-              style={{
-                padding: '1px 6px',
-                borderRadius: '9999px',
-                background: hasErcError ? '#fee2e2' : '#fef3c7',
-                color: hasErcError ? '#b91c1c' : '#b45309',
-                fontSize: '10px',
-                fontWeight: 700,
-              }}
-            >
-              {ercViolationsCount}
-            </span>
-          )}
-        </button>
+        <ErcStatusButton
+          diagnosticsOpen={diagnosticsOpen}
+          onToggleDiagnostics={onToggleDiagnostics}
+          ercViolationsCount={ercViolationsCount}
+          hasErcError={hasErcError}
+        />
+
+        {onToggleLeftDock && (
+          <button
+            type="button"
+            className="nx-button"
+            data-active={leftDockOpen}
+            onClick={onToggleLeftDock}
+            aria-expanded={leftDockOpen}
+            title="Alternar dock izquierdo ([)"
+          >
+            Catálogo
+          </button>
+        )}
 
         <button
           ref={toolsTriggerRef as React.RefObject<HTMLButtonElement>}
           type="button"
           className="nx-button"
+          data-active={toolsOpen}
           onClick={(e) => onToggleTools(e.currentTarget)}
           aria-expanded={toolsOpen}
           aria-controls="editor-tools"
+          title="Alternar inspector derecho (])"
         >
           Inspector
         </button>
+
+        {onToggleZen && (
+          <button
+            type="button"
+            className="nx-button nx-button-ghost"
+            data-active={zenMode}
+            onClick={onToggleZen}
+            aria-pressed={zenMode}
+            title="Modo Zen (Ctrl+\\)"
+          >
+            Zen
+          </button>
+        )}
       </div>
     </header>
   )
