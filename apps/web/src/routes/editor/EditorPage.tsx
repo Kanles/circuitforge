@@ -73,6 +73,11 @@ const WireConfirmDialog = lazy(() =>
     default: m.WireConfirmDialog,
   })),
 )
+const WireBarHUD = lazy(() =>
+  import('@/features/editor/components/WireBarHUD').then((m) => ({
+    default: m.WireBarHUD,
+  })),
+)
 
 function isEditableTarget(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null
@@ -900,16 +905,18 @@ export function EditorPage() {
               )}
 
               {selectedWireId && (
-                <section className="cf-wire-bar" aria-label="Cable seleccionado">
-                  <span>Cable {selectedWireId}</span>
-                  <button
-                    type="button"
-                    className="nx-button nx-button-destructive cf-btn--compact"
-                    onClick={() => requestWireDisconnect(selectedWireId)}
-                  >
-                    Desconectar cable
-                  </button>
-                </section>
+                <Suspense fallback={null}>
+                  <WireBarHUD
+                    wireId={selectedWireId}
+                    wire={wires.find((w) => w.id === selectedWireId)}
+                    project={project ?? null}
+                    onSelectColor={(id, color) => {
+                      useNexoSession.getState().continueWork()
+                      controllerRef.current?.setWireColor(id, color)
+                    }}
+                    onDisconnect={requestWireDisconnect}
+                  />
+                </Suspense>
               )}
 
               <NexoScene

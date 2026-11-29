@@ -23,7 +23,7 @@ import { resolveInstancePose } from './instancePose'
 import { createProjectModel, type ProjectModel } from './models'
 import { createMountedGeometry, type MountedGeometry } from './mountedGeometry'
 import type { ProjectSnapshot } from './projectController'
-import { projectWireConnections } from './wireConnections'
+import { projectWireConnections, resolveWireColor } from './wireConnections'
 
 export { projectWireConnections }
 
@@ -152,14 +152,37 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
     depthWrite: false,
     colorWrite: false,
   })
-  const wireMaterial = new THREE.MeshStandardMaterial({ color: '#c98454', roughness: 0.48 })
-  const selectedWireMaterial = new THREE.MeshStandardMaterial({
-    color: '#f59e0b',
-    roughness: 0.35,
-    emissive: '#f59e0b',
-    emissiveIntensity: 0.35,
+  const wireMaterials = new Map<string, THREE.MeshPhysicalMaterial>()
+  function getWireMaterial(
+    colorHex: string,
+    mode: 'normal' | 'hover' | 'selected',
+  ): THREE.MeshPhysicalMaterial {
+    const key = `${colorHex}:${mode}`
+    const cached = wireMaterials.get(key)
+    if (cached) return cached
+    const mat = new THREE.MeshPhysicalMaterial({
+      color: colorHex,
+      roughness: mode === 'normal' ? 0.36 : 0.26,
+      metalness: 0.05,
+      clearcoat: 0.35,
+      clearcoatRoughness: 0.25,
+      emissive: mode === 'selected' ? '#f59e0b' : colorHex,
+      emissiveIntensity: mode === 'selected' ? 0.55 : mode === 'hover' ? 0.32 : 0,
+    })
+    wireMaterials.set(key, mat)
+    return mat
+  }
+  const dupontCapGeo = new THREE.CylinderGeometry(0.052, 0.052, 0.16, 10)
+  const dupontCollarGeo = new THREE.CylinderGeometry(0.036, 0.036, 0.06, 10)
+  const dupontCapMat = new THREE.MeshStandardMaterial({ color: '#18181b', roughness: 0.55 })
+  const dupontCollarMat = new THREE.MeshStandardMaterial({
+    color: '#cbd5e1',
+    metalness: 0.85,
+    roughness: 0.25,
   })
+  const UP_AXIS = new THREE.Vector3(0, 1, 0)
   let selectedWireId: string | null = null
+  let hoveredWireId: string | null = null
   // At most one conductive strip is emphasized, in one draw call and without animation.
   const contactGeometry = new THREE.RingGeometry(0.035, 0.063, 16)
   contactGeometry.rotateX(-Math.PI / 2)
@@ -410,45 +433,99 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
     invalidate()
   }
 
+  function addDupontCap(
+    parent: THREE.Group,
+    point: THREE.Vector3,
+    tangent: THREE.Vector3,
+    wireId: string,
+  ) {
+    const dir = tangent.clone().normalize()
+    if (dir.lengthSq() < 1e-6) return
+    const cap = new THREE.Mesh(dupontCapGeo, dupontCapMat)
+    cap.position.copy(point).addScaledVector(dir, 0.09)
+    cap.quaternion.setFromUnitVectors(UP_AXIS, dir)
+    cap.userData = { wireId, isDupontCap: true }
+    cap.castShadow = true
+    parent.add(cap)
+
+    const collar = new THREE.Mesh(dupontCollarGeo, dupontCollarMat)
+    collar.position.copy(point).addScaledVector(dir, 0.02)
+    collar.quaternion.setFromUnitVectors(UP_AXIS, dir)
+    collar.userData = { wireId, isDupontCap: true }
+    parent.add(collar)
+  }
+
   function clearWires() {
     for (const item of [...wiresRoot.children]) {
       wiresRoot.remove(item)
-      if (item instanceof THREE.Mesh) item.geometry.dispose()
+      item.traverse((child) => {
+        if (child instanceof THREE.Mesh && !child.userData.isDupontCap) {
+          child.geometry.dispose()
+        }
+      })
     }
   }
 
   function refreshWires() {
     if (!snapshot) return
     root.updateWorldMatrix(true, true)
-    const segments: { netId: string; from: THREE.Vector3; to: THREE.Vector3 }[] = []
+    const segments: { netId: string; color: string; from: THREE.Vector3; to: THREE.Vector3 }[] = []
     for (const connection of projectWireConnections(snapshot.project)) {
       const from = anchorPoint(connection.from)
       const to = anchorPoint(connection.to)
-      if (from && to) segments.push({ netId: connection.id, from, to })
+      if (from && to) {
+        segments.push({
+          netId: connection.id,
+          color: resolveWireColor(connection, snapshot.project),
+          from,
+          to,
+        })
+      }
     }
     const signature = JSON.stringify(
-      segments.map((segment) => [segment.netId, segment.from.toArray(), segment.to.toArray()]),
+      segments.map((segment) => [
+        segment.netId,
+        segment.color,
+        segment.from.toArray(),
+        segment.to.toArray(),
+      ]),
     )
     if (signature === wireSignature) return
     wireSignature = signature
     clearWires()
-    for (const { netId, from, to } of segments) {
+    for (const { netId, color, from, to } of segments) {
       if (from.distanceToSquared(to) < 1e-10) continue
-      const lift = Math.max(from.y, to.y) + Math.min(1.8, 0.4 + from.distanceTo(to) * 0.12)
+      const lift = Math.max(from.y, to.y) + Math.min(2.0, 0.45 + from.distanceTo(to) * 0.14)
       const curve = new THREE.CubicBezierCurve3(
         from,
         new THREE.Vector3(from.x, lift, from.z),
         new THREE.Vector3(to.x, lift, to.z),
         to,
       )
+      const mode =
+        selectedWireId === netId ? 'selected' : hoveredWireId === netId ? 'hover' : 'normal'
+      const wireGroup = new THREE.Group()
+      wireGroup.name = `Cable · ${netId}`
+      wireGroup.userData = { wireId: netId, wireColor: color }
+
       const wire = new THREE.Mesh(
-        new THREE.TubeGeometry(curve, 32, 0.035, 7, false),
-        selectedWireId === netId ? selectedWireMaterial : wireMaterial,
+        new THREE.TubeGeometry(curve, 36, 0.036, 10, false),
+        getWireMaterial(color, mode),
       )
-      wire.name = `Cable ilustrativo · ${netId}`
-      wire.userData.wireId = netId
+      wire.name = `Aislante · ${netId}`
+      wire.userData = { wireId: netId, wireColor: color }
       wire.castShadow = true
-      wiresRoot.add(wire)
+      wireGroup.add(wire)
+
+      addDupontCap(wireGroup, from, curve.getTangent(0), netId)
+      addDupontCap(wireGroup, to, curve.getTangent(1).negate(), netId)
+
+      const hitWire = new THREE.Mesh(new THREE.TubeGeometry(curve, 18, 0.115, 6, false), hitMaterial)
+      hitWire.name = `Hit cable · ${netId}`
+      hitWire.userData = { wireId: netId, isWireHit: true }
+      wireGroup.add(hitWire)
+
+      wiresRoot.add(wireGroup)
     }
   }
 
@@ -570,18 +647,26 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
   function pickWire(event: PointerEvent): string | null {
     if (!setRay(event)) return null
     root.updateWorldMatrix(true, true)
-    const wireHits = raycaster.intersectObjects(wiresRoot.children, false)
+    const wireHits = raycaster.intersectObjects(wiresRoot.children, true)
     const first = wireHits[0]?.object
     return first && typeof first.userData.wireId === 'string' ? first.userData.wireId : null
   }
 
-  function applyWireHighlight(wireId: string | null) {
+  function applyWireHighlight(wireId: string | null, nextHoverId: string | null = hoveredWireId) {
     selectedWireId = wireId
-    for (const child of wiresRoot.children) {
-      if (child instanceof THREE.Mesh) {
-        child.material = child.userData.wireId === wireId ? selectedWireMaterial : wireMaterial
+    hoveredWireId = nextHoverId
+    wiresRoot.traverse((child) => {
+      if (
+        child instanceof THREE.Mesh &&
+        !child.userData.isWireHit &&
+        !child.userData.isDupontCap &&
+        typeof child.userData.wireColor === 'string'
+      ) {
+        const id = child.userData.wireId as string
+        const mode = id === wireId ? 'selected' : id === nextHoverId ? 'hover' : 'normal'
+        child.material = getWireMaterial(child.userData.wireColor, mode)
       }
-    }
+    })
     invalidate()
   }
 
@@ -808,8 +893,18 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
       }
     } else {
       if (hit?.componentId) {
+        if (hoveredWireId !== null) applyWireHighlight(selectedWireId, null)
         const comp = snapshot?.project.components.find((c) => c.id === hit.componentId)
         if (comp && INTERACTIVE_TYPES.has(comp.typeId)) {
+          setCanvasCursor('pointer')
+          return
+        }
+      } else {
+        const wireId = pickWire(event)
+        if (wireId !== hoveredWireId) {
+          applyWireHighlight(selectedWireId, wireId)
+        }
+        if (wireId) {
           setCanvasCursor('pointer')
           return
         }
@@ -1004,8 +1099,12 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
       hitGeometry.dispose()
       markerMaterial.dispose()
       hitMaterial.dispose()
-      wireMaterial.dispose()
-      selectedWireMaterial.dispose()
+      for (const mat of wireMaterials.values()) mat.dispose()
+      wireMaterials.clear()
+      dupontCapGeo.dispose()
+      dupontCollarGeo.dispose()
+      dupontCapMat.dispose()
+      dupontCollarMat.dispose()
       contactHighlight.dispose()
       contactGeometry.dispose()
       contactMaterial.dispose()

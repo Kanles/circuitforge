@@ -73,6 +73,7 @@ export interface EditorState {
   selectComponent: (id: string | null) => void
   connectPins: (a: PinEndpoint, b: PinEndpoint) => ConnectResult
   removeWire: (wireId: string) => void
+  setWireColor: (wireId: string, color: string) => void
   mountComponent: (
     componentId: string,
     boardId: string,
@@ -372,6 +373,15 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     const next = removeWireInNetlist(history.present, wireId)
     if (next === history.present) return
     const nextHistory = push(history, next)
+    set({ history: nextHistory, project: nextHistory.present })
+  },
+
+  setWireColor: (wireId, color) => {
+    const { history } = get()
+    const currentWires = history.present.wires
+    if (!currentWires?.some((w) => w.id === wireId)) return
+    const nextWires = currentWires.map((w) => (w.id === wireId ? { ...w, color } : w))
+    const nextHistory = push(history, { ...history.present, wires: nextWires })
     set({ history: nextHistory, project: nextHistory.present })
   },
 

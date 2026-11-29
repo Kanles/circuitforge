@@ -134,7 +134,7 @@ const EditorInspectorDrawerComponent: FC<EditorInspectorDrawerProps> = ({
                 Colocar en lienzo (+)
               </button>
               <span className="cf-catalog-spec__cat">
-                {CATEGORY_LABELS[catalogFixture.category]} · {catalogFixture.typeId}
+                {CATEGORY_LABELS[catalogFixture.category]}
               </span>
             </div>
 

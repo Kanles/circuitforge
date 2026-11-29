@@ -86,6 +86,7 @@ export interface Wire {
   id: string
   from: PinEndpoint
   to: PinEndpoint
+  color?: string
 }
 
 /**

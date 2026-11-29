@@ -244,7 +244,6 @@ const EditorCatalogDrawerComponent: React.FC<EditorCatalogDrawerProps> = ({
                             </span>
                           )}
                         </span>
-                        <span className="cf-row-type">{part.typeId}</span>
                       </span>
                     </button>
                     <button

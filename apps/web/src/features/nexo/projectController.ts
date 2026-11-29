@@ -215,6 +215,13 @@ export function createProjectController(
       batch(() => state.removeWire?.(id))
     },
 
+    setWireColor(id: string, color: string) {
+      if (disposed) return
+      const state = useEditorStore.getState()
+      if (!state.project.wires?.some((wire) => wire.id === id)) return
+      batch(() => state.setWireColor?.(id, color))
+    },
+
     undo() {
       if (disposed) return
       batch(() => {

@@ -7,14 +7,58 @@ import {
 
 const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
 
-/** Physical cables are authoritative; conductive net membership is not a cable route. */
-export function projectWireConnections(project: Pick<Project, 'components' | 'wires' | 'nets'>): {
+export interface WireColorPreset {
+  readonly hex: string
+  readonly label: string
+}
+
+export const WIRE_COLOR_PRESETS: readonly WireColorPreset[] = [
+  { hex: '#dc2626', label: 'Rojo (+VCC)' },
+  { hex: '#1e293b', label: 'Negro (GND)' },
+  { hex: '#2563eb', label: 'Azul (Señal)' },
+  { hex: '#16a34a', label: 'Verde (Datos)' },
+  { hex: '#eab308', label: 'Amarillo (PWM)' },
+  { hex: '#ea580c', label: 'Naranja' },
+  { hex: '#9333ea', label: 'Morado' },
+  { hex: '#e2e8f0', label: 'Blanco' },
+] as const
+
+const FALLBACK_WIRE_PALETTE = ['#2563eb', '#16a34a', '#ea580c', '#9333ea', '#0891b2', '#db2777']
+
+export interface ProjectedWireConnection {
   id: string
   from: PinEndpoint
   to: PinEndpoint
-}[] {
+  color?: string
+}
+
+/** Determina el color técnico del cable: color explícito del usuario o inferido por función del pin. */
+export function resolveWireColor(
+  connection: Pick<ProjectedWireConnection, 'id' | 'from' | 'to' | 'color'>,
+  project: Pick<Project, 'components'>,
+): string {
+  if (connection.color) return connection.color
+  const endpoints = [connection.from, connection.to]
+  for (const ep of endpoints) {
+    const comp = project.components.find((c) => c.id === ep.componentId)
+    const pin = comp?.pins.find((p) => p.pinId === ep.pinId)
+    if (pin?.type === 'gnd') return '#1e293b'
+    if (pin?.type === 'power') return '#dc2626'
+    if (pin?.type === 'pwm') return '#eab308'
+  }
+  let hash = 0
+  for (let i = 0; i < connection.id.length; i++) {
+    hash = (hash * 31 + connection.id.charCodeAt(i)) | 0
+  }
+  return FALLBACK_WIRE_PALETTE[Math.abs(hash) % FALLBACK_WIRE_PALETTE.length] ?? '#2563eb'
+}
+
+/** Physical cables are authoritative; conductive net membership is not a cable route. */
+export function projectWireConnections(
+  project: Pick<Project, 'components' | 'wires' | 'nets'>,
+): ProjectedWireConnection[] {
   if (project.wires !== undefined) return project.wires
-  const connections: { id: string; from: PinEndpoint; to: PinEndpoint }[] = []
+  const connections: ProjectedWireConnection[] = []
   for (const net of [...project.nets].sort((a, b) => compare(a.id, b.id))) {
     const endpoints = [...net.pins].sort(
       (a, b) => compare(a.componentId, b.componentId) || compare(a.pinId, b.pinId),

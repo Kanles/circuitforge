@@ -2,7 +2,7 @@ import type { Component, Project } from '@circuitforge/netlist'
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { frameCameraBounds } from './cameraFraming'
-import { projectWireConnections } from './wireConnections'
+import { projectWireConnections, resolveWireColor } from './wireConnections'
 import { resolveInstancePose } from './instancePose'
 import { createProjectModel, type ProjectModel } from './models'
 import { createMountedGeometry, type MountedGeometry } from './mountedGeometry'
@@ -12,17 +12,6 @@ export type ThumbnailProjectInput = Pick<Project, 'components' | 'wires' | 'nets
 const THUMB_WIDTH = 480
 const THUMB_HEIGHT = 270
 const MAX_CACHE_ENTRIES = 48
-
-const WIRE_PALETTE = [
-  '#1a56db',
-  '#d97706',
-  '#059669',
-  '#0284c7',
-  '#7c3aed',
-  '#db2777',
-  '#2563eb',
-  '#ea580c',
-]
 
 let sharedRenderer: THREE.WebGLRenderer | null = null
 let sharedEnvTexture: THREE.Texture | null = null
@@ -173,7 +162,7 @@ function renderSync(project: ThumbnailProjectInput): string | null {
   root.updateWorldMatrix(true, true)
 
   const connections = projectWireConnections(project as Project)
-  connections.forEach((conn, idx) => {
+  connections.forEach((conn) => {
     const fromModel = models.get(conn.from.componentId)
     const toModel = models.get(conn.to.componentId)
     const fromAnchor = fromModel?.anchors[conn.from.pinId]
@@ -192,7 +181,7 @@ function renderSync(project: ThumbnailProjectInput): string | null {
     const tube = new THREE.Mesh(
       new THREE.TubeGeometry(curve, 24, 0.045, 7, false),
       new THREE.MeshStandardMaterial({
-        color: WIRE_PALETTE[idx % WIRE_PALETTE.length] ?? '#1a56db',
+        color: resolveWireColor(conn, project),
         roughness: 0.45,
         metalness: 0.05,
       }),
