@@ -97,6 +97,7 @@ interface Gesture {
   moved: boolean
   controlsEnabled: boolean
   preview: { x: number; y: number } | null
+  elevation: number
 }
 
 const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
@@ -264,6 +265,51 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
   let placementMode = false
   let gesture: Gesture | null = null
   let wireSignature = ''
+  const smoothTargets = new Map<THREE.Object3D, THREE.Vector3>()
+  let smoothFrame: number | null = null
+
+  function stopSmoothMoves() {
+    if (smoothFrame !== null && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(smoothFrame)
+    }
+    smoothFrame = null
+    smoothTargets.clear()
+  }
+
+  function stepSmoothMoves() {
+    smoothFrame = null
+    if (disposed) {
+      smoothTargets.clear()
+      return
+    }
+    let hasPending = false
+    for (const [obj, target] of smoothTargets) {
+      obj.position.lerp(target, 0.35)
+      if (obj.position.distanceToSquared(target) < 1e-5) {
+        obj.position.copy(target)
+        smoothTargets.delete(obj)
+      } else {
+        hasPending = true
+      }
+    }
+    refreshSelection()
+    invalidate()
+    if (hasPending && typeof requestAnimationFrame === 'function') {
+      smoothFrame = requestAnimationFrame(stepSmoothMoves)
+    }
+  }
+
+  function scheduleSmoothMove(obj: THREE.Object3D, target: THREE.Vector3, immediate = false) {
+    if (immediate || typeof requestAnimationFrame !== 'function') {
+      smoothTargets.delete(obj)
+      obj.position.copy(target)
+      return
+    }
+    smoothTargets.set(obj, target)
+    if (smoothFrame === null) {
+      smoothFrame = requestAnimationFrame(stepSmoothMoves)
+    }
+  }
 
   function setRayCoords(clientX: number, clientY: number): boolean {
     const bounds = canvas.getBoundingClientRect()
@@ -387,7 +433,15 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
       component,
       instancePreview ?? (preview ? { componentId: component.id, position: preview } : null),
     )
-    entry.model.group.position.set(pose.x, pose.y, pose.z)
+    const isActiveDrag = gesture?.componentId === component.id && gesture.moved
+    const targetY = gesture?.componentId === component.id ? gesture.elevation : pose.y
+    const targetVec = new THREE.Vector3(pose.x, targetY, pose.z)
+    if (isActiveDrag) {
+      scheduleSmoothMove(entry.model.group, targetVec)
+    } else {
+      smoothTargets.delete(entry.model.group)
+      entry.model.group.position.copy(targetVec)
+    }
     entry.model.group.rotation.y = pose.rotation
   }
 
@@ -718,6 +772,7 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
       moved: false,
       controlsEnabled: controls.enabled,
       preview: null,
+      elevation: 0,
     }
     controls.enabled = false
     canvas.setPointerCapture(event.pointerId)
@@ -800,6 +855,20 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
     return null
   }
 
+  function isCursorOverBreadboard(
+    clientX: number,
+    clientY: number,
+    ignoreComponentId?: string,
+  ): boolean {
+    if (!setRayCoords(clientX, clientY)) return false
+    root.updateWorldMatrix(true, true)
+    for (const [boardId, entry] of models) {
+      if (entry.typeId !== BREADBOARD_TYPE_ID || boardId === ignoreComponentId) continue
+      if (raycaster.intersectObject(entry.model.group, true).length > 0) return true
+    }
+    return false
+  }
+
   function handleComponentDragMove(event: PointerEvent, current: Gesture) {
     if (snapshot?.project.mounts?.some((mount) => mount.componentId === current.componentId)) {
       if (!current.dragging) {
@@ -825,6 +894,11 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
           current.componentId,
         )
       : null
+    const overBoard =
+      Boolean(boardMatch) ||
+      (comp?.typeId !== BREADBOARD_TYPE_ID &&
+        isCursorOverBreadboard(event.clientX, event.clientY, current.componentId))
+    const nextElevation = boardMatch ? boardMatch.pose.elevation : overBoard ? 0.44 : 0
     if (boardMatch) {
       snapRingMesh.position.copy(boardMatch.contactPoint)
       snapRingMesh.position.y += 0.015
@@ -834,9 +908,17 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
     } else if (snapRingMesh.visible) {
       snapRingMesh.visible = false
     }
-    const position = worldToProject(point.sub(current.offset))
-    if (current.preview?.x === position.x && current.preview.y === position.y) return
+    const position = boardMatch
+      ? { x: boardMatch.pose.x, y: boardMatch.pose.y }
+      : worldToProject(point.sub(current.offset))
+    if (
+      current.preview?.x === position.x &&
+      current.preview.y === position.y &&
+      current.elevation === nextElevation
+    )
+      return
     current.preview = position
+    current.elevation = nextElevation
     refreshGeometry()
     options.onDragPreview(position)
   }
@@ -1128,14 +1210,18 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
         clearPlacementGhost()
         return null
       }
+      const overBoard =
+        Boolean(boardMatch) ||
+        (typeId !== BREADBOARD_TYPE_ID && isCursorOverBreadboard(clientX, clientY))
       const position = boardMatch
         ? { x: boardMatch.pose.x, y: boardMatch.pose.y }
         : worldToProject(hit as THREE.Vector3)
       const effectiveRotation = boardMatch ? boardMatch.pose.rotation : rotation
-      const elevation = boardMatch ? boardMatch.pose.elevation : 0.02
+      const elevation = boardMatch ? boardMatch.pose.elevation : overBoard ? 0.44 : 0.02
       const valid = boardMatch
         ? true
         : isProjectPositionFree(snapshot?.project.components ?? [], typeId, position, rotation)
+      const wasVisible = ghostRoot.visible && ghostTypeId === typeId
       if (ghostTypeId !== typeId) {
         if (ghostModel) {
           ghostRoot.remove(ghostModel.group)
@@ -1153,7 +1239,11 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
       if (nextSig !== ghostSignature && ghostModel) {
         ghostSignature = nextSig
         const worldPos = projectToWorld(position)
-        ghostModel.group.position.set(worldPos.x, elevation, worldPos.z)
+        scheduleSmoothMove(
+          ghostModel.group,
+          new THREE.Vector3(worldPos.x, elevation, worldPos.z),
+          !wasVisible,
+        )
         ghostModel.group.rotation.y = projectRotationToWorld(effectiveRotation)
         const ghostMat = valid ? ghostValidMat : ghostInvalidMat
         ghostModel.group.traverse((child) => {
@@ -1198,6 +1288,7 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
     },
     dispose() {
       if (disposed) return
+      stopSmoothMoves()
       cancelGesture()
       disposed = true
       canvas.removeEventListener('pointerdown', pointerDown, true)
