@@ -10,6 +10,7 @@ import {
 } from '@circuitforge/netlist'
 import { useEffect, useId, useState } from 'react'
 import type { ParameterUpdateResult } from './ComponentParameters'
+import { formatComponentName, formatPinLabel } from './spanishLabels'
 import './mount-controls.css'
 
 const RAILS = [
@@ -109,13 +110,19 @@ export function BreadboardMountPanel({
       {mounted ? (
         <div className="nx-mounted-status">
           <p>
-            <strong>Insertado en {mounted.boardId}</strong> · Anclaje {mounted.anchorContactId} ·{' '}
-            {mounted.rotation}°
+            <strong>
+              Insertado en{' '}
+              {formatComponentName(
+                project.components.find((c) => c.id === mounted.boardId),
+                'Protoboard',
+              )}
+            </strong>{' '}
+            · {formatPinLabel(mounted.anchorContactId)} · {mounted.rotation}°
           </p>
           <ul aria-label="Contactos insertados">
             {mounted.contacts.map((contact) => (
               <li key={contact.pinId}>
-                {component.id}.{contact.pinId} → {mounted.boardId}.{contact.contactId}
+                {formatPinLabel(contact.pinId)} → {formatPinLabel(contact.contactId)}
               </li>
             ))}
           </ul>
@@ -138,9 +145,9 @@ export function BreadboardMountPanel({
                 onChange={(event) => setBoardId(event.target.value)}
               >
                 {!selectedBoard && <option value="">Elige una protoboard</option>}
-                {boards.map((board) => (
+                {boards.map((board, index) => (
                   <option key={board.id} value={board.id}>
-                    {board.id}
+                    {boards.length > 1 ? `Protoboard ${index + 1}` : 'Protoboard'}
                   </option>
                 ))}
               </select>
@@ -217,14 +224,14 @@ export function BreadboardMountPanel({
           <div className="nx-mount-preview" role="status" aria-live="polite">
             <p>
               <strong>
-                Vista previa · {selectedBoard ? `${boardId}.${anchor}` : 'Elige una protoboard'}
+                Vista previa · {selectedBoard ? formatPinLabel(anchor) : 'Elige una protoboard'}
               </strong>
             </p>
             {preview?.mount && (
               <ul aria-label="Contactos previstos">
                 {preview.mount.contacts.map((contact) => (
                   <li key={contact.pinId}>
-                    {component.id}.{contact.pinId} → {boardId}.{contact.contactId}
+                    {formatPinLabel(contact.pinId)} → {formatPinLabel(contact.contactId)}
                   </li>
                 ))}
               </ul>

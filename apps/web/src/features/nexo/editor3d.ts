@@ -2,8 +2,10 @@ import {
   BREADBOARD_CONTACTS,
   BREADBOARD_TYPE_ID,
   type Component,
+  getMountFootprint,
   type ParamValue,
   type PinEndpoint,
+  resolveMountPreview,
   type Rotation,
 } from '@circuitforge/netlist'
 import type { SolverResult } from '@circuitforge/solver'
@@ -42,11 +44,19 @@ interface ProjectLayerOptions {
   onDragCancel: () => void
   onPinHover?: ((endpoint: PinEndpoint | null) => void) | undefined
   onUpdateParameter?: ((componentId: string, key: string, value: ParamValue) => void) | undefined
+  onAutoMount?: ((componentId: string, target: MountTarget) => void) | undefined
+}
+
+export interface MountTarget {
+  boardId: string
+  anchorContactId: string
+  rotation: Rotation
 }
 
 export interface PlacementPreviewResult {
   position: { x: number; y: number }
   valid: boolean
+  mountTarget?: MountTarget | undefined
 }
 
 export interface ProjectLayer {
@@ -251,6 +261,7 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
   let snapshot: ProjectSnapshot | null = null
   let active = false
   let disposed = false
+  let placementMode = false
   let gesture: Gesture | null = null
   let wireSignature = ''
 
@@ -671,7 +682,8 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
   }
 
   function pointerDown(event: PointerEvent) {
-    if (!active || disposed || gesture || event.button !== 0 || !event.isPrimary) return
+    if (!active || disposed || placementMode || gesture || event.button !== 0 || !event.isPrimary)
+      return
     const hit = pick(event)
     if (!hit) {
       const wireId = pickWire(event)
@@ -739,6 +751,55 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
     }
   }
 
+  function findBoardMountAtCursor(
+    clientX: number,
+    clientY: number,
+    typeId: string,
+    rotation: Rotation,
+    ignoreComponentId?: string,
+  ): {
+    boardId: string
+    anchorContactId: string
+    rotation: Rotation
+    pose: { x: number; y: number; rotation: Rotation; elevation: number }
+    contactPoint: THREE.Vector3
+  } | null {
+    if (!snapshot || !getMountFootprint(typeId) || !setRayCoords(clientX, clientY)) return null
+    root.updateWorldMatrix(true, true)
+    for (const [boardId, entry] of models) {
+      if (entry.typeId !== BREADBOARD_TYPE_ID) continue
+      const hits = raycaster.intersectObject(entry.model.group, true)
+      const contact = pickBreadboardContact(
+        raycaster.ray,
+        entry.model.group,
+        entry.model.anchors,
+        hits[0]?.distance,
+      )
+      if (!contact) continue
+      const previewRes = resolveMountPreview(
+        snapshot.project,
+        typeId,
+        boardId,
+        contact.pinId,
+        rotation,
+        ignoreComponentId,
+      )
+      if (!previewRes.ok) continue
+      const anchor = entry.model.anchors[contact.pinId]
+      const contactPoint = anchor
+        ? root.worldToLocal(entry.model.group.localToWorld(anchor.clone()))
+        : new THREE.Vector3()
+      return {
+        boardId,
+        anchorContactId: contact.pinId,
+        rotation,
+        pose: previewRes.pose,
+        contactPoint,
+      }
+    }
+    return null
+  }
+
   function handleComponentDragMove(event: PointerEvent, current: Gesture) {
     if (snapshot?.project.mounts?.some((mount) => mount.componentId === current.componentId)) {
       if (!current.dragging) {
@@ -753,6 +814,25 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
       current.dragging = true
       options.onDragStart(current.componentId)
       if (gesture !== current) return
+    }
+    const comp = snapshot?.project.components.find((c) => c.id === current.componentId)
+    const boardMatch = comp
+      ? findBoardMountAtCursor(
+          event.clientX,
+          event.clientY,
+          comp.typeId,
+          comp.position.rotation,
+          current.componentId,
+        )
+      : null
+    if (boardMatch) {
+      snapRingMesh.position.copy(boardMatch.contactPoint)
+      snapRingMesh.position.y += 0.015
+      snapRingMaterial.color.set('#10b981')
+      snapRingMesh.visible = true
+      invalidate()
+    } else if (snapRingMesh.visible) {
+      snapRingMesh.visible = false
     }
     const position = worldToProject(point.sub(current.offset))
     if (current.preview?.x === position.x && current.preview.y === position.y) return
@@ -840,6 +920,24 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
     releaseGesture(current)
     if (current.dragging) {
       options.onDragCommit()
+      snapRingMesh.visible = false
+      const comp = snapshot?.project.components.find((c) => c.id === current.componentId)
+      if (comp) {
+        const boardMatch = findBoardMountAtCursor(
+          event.clientX,
+          event.clientY,
+          comp.typeId,
+          comp.position.rotation,
+          current.componentId,
+        )
+        if (boardMatch) {
+          options.onAutoMount?.(current.componentId, {
+            boardId: boardMatch.boardId,
+            anchorContactId: boardMatch.anchorContactId,
+            rotation: boardMatch.rotation,
+          })
+        }
+      }
     } else if (current.pin && current.moved) {
       const dropHit = pick(event)
       if (dropHit?.pin && !isSamePin(current.pin, dropHit.pin)) {
@@ -874,7 +972,7 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
   }
 
   function handleHoverMove(event: PointerEvent) {
-    if (!active || disposed || gesture) return
+    if (!active || disposed || placementMode || gesture) return
     const hit = pick(event)
     const pending = snapshot?.wiring.pending
 
@@ -1019,22 +1117,25 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
       return hit ? worldToProject(hit) : null
     },
     setPlacementPreview(typeId, clientX, clientY, rotation = 0) {
+      placementMode = Boolean(typeId) && !disposed && active
       if (disposed || !active || !typeId || clientX === undefined || clientY === undefined) {
         clearPlacementGhost()
         return null
       }
-      const hit = planePointCoords(clientX, clientY)
-      if (!hit) {
+      const boardMatch = findBoardMountAtCursor(clientX, clientY, typeId, rotation)
+      const hit = boardMatch ? null : planePointCoords(clientX, clientY)
+      if (!boardMatch && !hit) {
         clearPlacementGhost()
         return null
       }
-      const position = worldToProject(hit)
-      const valid = isProjectPositionFree(
-        snapshot?.project.components ?? [],
-        typeId,
-        position,
-        rotation,
-      )
+      const position = boardMatch
+        ? { x: boardMatch.pose.x, y: boardMatch.pose.y }
+        : worldToProject(hit as THREE.Vector3)
+      const effectiveRotation = boardMatch ? boardMatch.pose.rotation : rotation
+      const elevation = boardMatch ? boardMatch.pose.elevation : 0.02
+      const valid = boardMatch
+        ? true
+        : isProjectPositionFree(snapshot?.project.components ?? [], typeId, position, rotation)
       if (ghostTypeId !== typeId) {
         if (ghostModel) {
           ghostRoot.remove(ghostModel.group)
@@ -1048,23 +1149,40 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
         })
         ghostRoot.add(ghostModel.group)
       }
-      const nextSig = `${typeId}:${position.x}:${position.y}:${rotation}:${valid}`
+      const nextSig = `${typeId}:${position.x}:${position.y}:${effectiveRotation}:${elevation}:${valid}`
       if (nextSig !== ghostSignature && ghostModel) {
         ghostSignature = nextSig
         const worldPos = projectToWorld(position)
-        ghostModel.group.position.set(worldPos.x, 0.02, worldPos.z)
-        ghostModel.group.rotation.y = projectRotationToWorld(rotation)
+        ghostModel.group.position.set(worldPos.x, elevation, worldPos.z)
+        ghostModel.group.rotation.y = projectRotationToWorld(effectiveRotation)
         const ghostMat = valid ? ghostValidMat : ghostInvalidMat
         ghostModel.group.traverse((child) => {
           if (child instanceof THREE.Mesh) child.material = ghostMat
         })
-        snapRingMesh.position.set(worldPos.x, 0.015, worldPos.z)
+        if (boardMatch) {
+          snapRingMesh.position.copy(boardMatch.contactPoint)
+          snapRingMesh.position.y += 0.015
+        } else {
+          snapRingMesh.position.set(worldPos.x, 0.015, worldPos.z)
+        }
         snapRingMaterial.color.set(valid ? '#10b981' : '#ef4444')
         snapRingMesh.visible = true
         ghostRoot.visible = true
         invalidate()
       }
-      return { position, valid }
+      return {
+        position,
+        valid,
+        ...(boardMatch
+          ? {
+              mountTarget: {
+                boardId: boardMatch.boardId,
+                anchorContactId: boardMatch.anchorContactId,
+                rotation,
+              },
+            }
+          : {}),
+      }
     },
     bounds,
     frameProject() {

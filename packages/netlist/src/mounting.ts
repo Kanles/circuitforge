@@ -1,4 +1,9 @@
-import { BREADBOARD_CONTACTS, BREADBOARD_PITCH, BREADBOARD_TYPE_ID } from './breadboard.js'
+import {
+  type BreadboardContact,
+  BREADBOARD_CONTACTS,
+  BREADBOARD_PITCH,
+  BREADBOARD_TYPE_ID,
+} from './breadboard.js'
 import type { Mount, MountedPose, Project, Rotation } from './types.js'
 
 export interface MountFootprintPin {
@@ -114,6 +119,56 @@ export function validateMount(project: Project, mount: Mount): void {
     )
   )
     throw new Error('Los contactos no corresponden a la huella canónica.')
+}
+
+export function resolveMountPreview(
+  project: Project,
+  typeId: string,
+  boardId: string,
+  anchorContactId: string,
+  rotation: Rotation,
+  ignoreComponentId?: string,
+): { ok: true; pose: MountedPose } | { ok: false } {
+  const board = project.components.find((item) => item.id === boardId)
+  const footprint = getMountFootprint(typeId)
+  const anchor = CONTACT_BY_ID.get(anchorContactId)
+  if (!board || board.typeId !== BREADBOARD_TYPE_ID || !footprint || !anchor) {
+    return { ok: false }
+  }
+  const occupied = new Set(
+    (project.mounts ?? [])
+      .filter((mount) => mount.componentId !== ignoreComponentId && mount.boardId === boardId)
+      .flatMap((mount) => mount.contacts.map((contact) => contact.contactId)),
+  )
+  const resolved: BreadboardContact[] = []
+  for (const pin of footprint) {
+    const [dx, dz] = rotate(pin.dx, pin.dz, rotation)
+    const contact = CONTACT_BY_COORDINATE.get(
+      coordinateKey(anchor.x + dx * BREADBOARD_PITCH, anchor.z + dz * BREADBOARD_PITCH),
+    )
+    if (!contact || !board.pins.some((item) => item.pinId === contact.pinId)) {
+      return { ok: false }
+    }
+    if (occupied.has(contact.pinId)) {
+      return { ok: false }
+    }
+    resolved.push(contact)
+  }
+  if (new Set(resolved.map((c) => c.pinId)).size !== resolved.length) {
+    return { ok: false }
+  }
+  const cx = resolved.reduce((sum, c) => sum + c.x, 0) / resolved.length
+  const cz = resolved.reduce((sum, c) => sum + c.z, 0) / resolved.length
+  const [rx, rz] = rotate(cx, cz, board.position.rotation)
+  return {
+    ok: true,
+    pose: {
+      x: board.position.x + rx * 24,
+      y: board.position.y - rz * 24,
+      rotation: ((board.position.rotation + rotation) % 360) as Rotation,
+      elevation: (board.elevation ?? 0) + MOUNT_ELEVATION,
+    },
+  }
 }
 
 /** Body center is the centroid of the exact mapped contacts. Stored child pose is idle

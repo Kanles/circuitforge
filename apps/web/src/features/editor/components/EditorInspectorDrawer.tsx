@@ -16,6 +16,7 @@ import { ComponentParameters } from '@/features/nexo/ComponentParameters'
 import { ComponentPreview } from '@/features/nexo/ComponentPreview'
 import type { ProjectController } from '@/features/nexo/projectController'
 import { useNexoSession } from '@/features/nexo/session'
+import { formatPinLabel, formatPinTypeLabel } from '@/features/nexo/spanishLabels'
 import { SimulationInspectorPanel } from '@/features/simulation/SimulationInspectorPanel'
 import { CATALOG_INDEX, CATEGORY_LABELS, type CatalogFixture } from '@/lib/fixtures/components'
 import { SegmentedControl } from './SegmentedControl'
@@ -114,10 +115,7 @@ const EditorInspectorDrawerComponent: FC<EditorInspectorDrawerProps> = ({
           />
         )}
 
-        <h2>
-          {selected ? `${selected.id} · ` : ''}
-          {activeFixture?.name ?? 'Resumen del circuito'}
-        </h2>
+        <h2>{activeFixture?.name ?? 'Resumen del circuito'}</h2>
         <p>
           {activeFixture?.description ??
             'Selecciona una pieza o cable en el lienzo 3D o en el Outliner para inspeccionar parámetros, terminales y telemetría.'}
@@ -161,8 +159,8 @@ const EditorInspectorDrawerComponent: FC<EditorInspectorDrawerProps> = ({
                 <ul className="cf-spec-pin-list">
                   {catalogDef.pins.map((pin) => (
                     <li key={pin.id}>
-                      <span>{pin.id}</span>
-                      <span className="nx-badge">{pin.type}</span>
+                      <span>{formatPinLabel(pin.id)}</span>
+                      <span className="nx-badge">{formatPinTypeLabel(pin.type)}</span>
                     </li>
                   ))}
                 </ul>
@@ -303,8 +301,8 @@ const EditorInspectorDrawerComponent: FC<EditorInspectorDrawerProps> = ({
                         width: '100%',
                       }}
                     >
-                      <span style={{ fontWeight: 600 }}>{terminal.pinId}</span>
-                      <span className="nx-badge">{terminal.type}</span>
+                      <span style={{ fontWeight: 600 }}>{formatPinLabel(terminal.pinId)}</span>
+                      <span className="nx-badge">{formatPinTypeLabel(terminal.type)}</span>
                     </button>
                   ))}
                 </div>

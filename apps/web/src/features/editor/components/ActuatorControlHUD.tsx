@@ -18,6 +18,7 @@ import {
 } from '@circuitforge/solver'
 import { memo, useCallback } from 'react'
 import { playMechanicalClick } from '@/features/nexo/audioFeedback'
+import { formatComponentName } from '@/features/nexo/spanishLabels'
 import { formatEngineeringQuantity } from '@/features/simulation/precisionFormat'
 
 export interface ActuatorControlHUDProps {
@@ -315,8 +316,9 @@ export const ActuatorControlHUD = memo(function ActuatorControlHUD({
       <div className="nx-actuator-hud-card">
         <header className="nx-actuator-hud-header">
           <div className="nx-actuator-header-info">
-            <span className="nx-actuator-chip-badge">{selectedComponent.id}</span>
-            <span className="nx-actuator-chip-title">{selectedComponent.typeId}</span>
+            <span className="nx-actuator-chip-title">
+              {formatComponentName(selectedComponent)}
+            </span>
           </div>
           {onDeselect && (
             <button

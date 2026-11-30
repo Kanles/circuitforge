@@ -499,22 +499,43 @@ export function buildPhysicalModel(
       header(['GND', 'VCC', 'SCL', 'SDA'], 0.9)
     },
     breadboard: () => {
+      const s = 1.75
       // All electrical contact IDs and coordinates come from the domain topology, never generated here.
-      box(group, standard('#c5c4bb', 0.88), 0, 0.038, 0, 5.4, 0.076, 3.7, 'Base de protoboard')
-      slab(group, pearl, 5.34, 3.64, 0.203, 0.07, 0.075, 'Cuerpo marfil de protoboard')
+      box(
+        group,
+        standard('#c5c4bb', 0.88),
+        0,
+        0.038,
+        0,
+        5.4 * s,
+        0.076,
+        3.7 * s,
+        'Base de protoboard',
+      )
+      slab(group, pearl, 5.34 * s, 3.64 * s, 0.203, 0.07, 0.075, 'Cuerpo marfil de protoboard')
       box(
         group,
         standard('#b8b6ac', 0.94),
         0,
         0.299,
         0,
-        4.96,
+        4.96 * s,
         0.009,
-        0.25,
+        0.25 * s,
         'Canal central sin contactos',
       )
-      for (const z of [-1.23, 1.23])
-        box(group, standard('#d0cec2', 0.9), 0, 0.288, z, 5.03, 0.009, 0.025, 'Junta de carril')
+      for (const z of [-1.23 * s, 1.23 * s])
+        box(
+          group,
+          standard('#d0cec2', 0.9),
+          0,
+          0.288,
+          z,
+          5.03 * s,
+          0.009,
+          0.025 * s,
+          'Junta de carril',
+        )
       const positions: Array<[number, number, number]> = BREADBOARD_CONTACTS.map(({ x, z }) => [
         x,
         0.297,
@@ -522,7 +543,7 @@ export function buildPhysicalModel(
       ])
       const cavities = repeated(
         group,
-        geometry(new THREE.BoxGeometry(0.074, 0.012, 0.074)),
+        geometry(new THREE.BoxGeometry(0.11, 0.012, 0.11)),
         holeMaterial,
         positions,
         '420 alojamientos de contacto',
@@ -532,14 +553,20 @@ export function buildPhysicalModel(
       )
       repeated(
         group,
-        geometry(new THREE.BoxGeometry(0.014, 0.002, 0.046)),
+        geometry(new THREE.BoxGeometry(0.022, 0.002, 0.07)),
         brushedMetal,
         contacts,
         'Resortes metálicos interiores',
       )
       for (const contact of BREADBOARD_CONTACTS)
         anchors[contact.pinId] = new THREE.Vector3(contact.x, 0.305, contact.z)
-      const marks = print(group, 5.34, 3.64, 0.308, labelTexture(1602, 1092, drawBreadboardLabels))
+      const marks = print(
+        group,
+        5.34 * s,
+        3.64 * s,
+        0.308,
+        labelTexture(1602, 1092, drawBreadboardLabels),
+      )
       // Transparent label pixels must not occlude physical terminal picking.
       if (marks) marks.raycast = () => {}
       return { mesh: cavities, pinIds: BREADBOARD_CONTACTS.map((contact) => contact.pinId) }
@@ -551,24 +578,25 @@ export function buildPhysicalModel(
 }
 
 function drawBreadboardLabels(ctx: CanvasRenderingContext2D) {
-  const px = (x: number) => ((x + 2.67) / 5.34) * 1602
-  const pz = (z: number) => ((z + 1.82) / 3.64) * 1092
+  const s = 1.75
+  const px = (x: number) => ((x / s + 2.67) / 5.34) * 1602
+  const pz = (z: number) => ((z / s + 1.82) / 3.64) * 1092
   ctx.lineWidth = 3
   for (const [z, color] of [
-    [-1.74, '#aa594d'],
-    [-1.32, '#496c82'],
-    [1.32, '#496c82'],
-    [1.74, '#aa594d'],
+    [-1.74 * s, '#aa594d'],
+    [-1.32 * s, '#496c82'],
+    [1.32 * s, '#496c82'],
+    [1.74 * s, '#aa594d'],
   ] as const) {
     ctx.strokeStyle = color
     ctx.beginPath()
-    ctx.moveTo(px(-2.42), pz(z))
-    ctx.lineTo(px(2.42), pz(z))
+    ctx.moveTo(px(-2.42 * s), pz(z))
+    ctx.lineTo(px(2.42 * s), pz(z))
     ctx.stroke()
     ctx.fillStyle = color
     ctx.font = 'bold 30px sans-serif'
     ctx.textAlign = 'center'
-    ctx.fillText(Math.abs(z) > 1.5 ? '+' : '−', px(-2.51), pz(z) + 9)
+    ctx.fillText(Math.abs(z) > 1.5 * s ? '+' : '−', px(-2.51 * s), pz(z) + 9)
   }
   ctx.fillStyle = '#5b625d'
   ctx.font = '24px sans-serif'
@@ -577,13 +605,13 @@ function drawBreadboardLabels(ctx: CanvasRenderingContext2D) {
     const match = /^a(\d+)$/.exec(contact.pinId)
     const row = match ? Number(match[1]) : 0
     if (row === 1 || (row % 5 === 0 && row > 0)) {
-      ctx.fillText(String(row), px(contact.x), pz(-1.1))
-      ctx.fillText(String(row), px(contact.x), pz(1.16))
+      ctx.fillText(String(row), px(contact.x), pz(-1.1 * s))
+      ctx.fillText(String(row), px(contact.x), pz(1.16 * s))
     }
   }
   // Sparse row/column legends only; rail color is an identifier, never a powered state.
   const columnContacts = BREADBOARD_CONTACTS.filter((contact) => /^[a-j]1$/.test(contact.pinId))
   ctx.textAlign = 'left'
   for (const contact of columnContacts)
-    ctx.fillText(contact.pinId[0] ?? '', px(-2.57), pz(contact.z) + 8)
+    ctx.fillText(contact.pinId[0] ?? '', px(-2.57 * s), pz(contact.z) + 8)
 }

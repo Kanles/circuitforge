@@ -29,6 +29,7 @@ export {
   getMountFootprint,
   MOUNT_ELEVATION,
   resolveMountedPose,
+  resolveMountPreview,
   validateMount,
 } from './mounting.js'
 export type { ImportProjectResult } from './importProject.js'

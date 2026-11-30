@@ -137,7 +137,7 @@ export function ComponentParameters({ component, onUpdate }: ComponentParameters
   if (!definition) return null
   return (
     <section className="nx-component-parameters" aria-labelledby={`${id}-title`}>
-      <h3 id={`${id}-title`}>Parámetros de {component.id}</h3>
+      <h3 id={`${id}-title`}>Parámetros de {definition.name}</h3>
       <p>Valores nominales de referencia del proyecto para cálculo y reglas ERC.</p>
       {component.typeId === 'relay_spdt' && (
         <p>Contactos ideales: el estado del relé se elige manualmente, no depende de la bobina.</p>

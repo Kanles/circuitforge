@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BREADBOARD_CONTACTS, BREADBOARD_GROUPS } from './breadboard.js'
+import { BREADBOARD_CONTACTS, BREADBOARD_GROUPS, BREADBOARD_PITCH } from './breadboard.js'
 import {
   connectPins,
   createEmptyProject,
@@ -47,12 +47,12 @@ describe('canonical breadboard', () => {
     expect(BREADBOARD_GROUPS.filter((group) => group.pinIds.length === 5)).toHaveLength(60)
     expect(BREADBOARD_GROUPS.filter((group) => group.pinIds.length === 30)).toHaveLength(4)
     expect(BREADBOARD_CONTACTS.find((pin) => pin.pinId === 'a1')).toMatchObject({
-      x: -2.32,
-      z: -0.96,
+      x: Number((-14.5 * BREADBOARD_PITCH).toFixed(2)),
+      z: Number((-6 * BREADBOARD_PITCH).toFixed(2)),
     })
     expect(BREADBOARD_CONTACTS.find((pin) => pin.pinId === 'j30')).toMatchObject({
-      x: 2.32,
-      z: 0.96,
+      x: Number((14.5 * BREADBOARD_PITCH).toFixed(2)),
+      z: Number((6 * BREADBOARD_PITCH).toFixed(2)),
     })
     expect([...new Set(BREADBOARD_CONTACTS.map((pin) => pin.x))]).toHaveLength(30)
   })

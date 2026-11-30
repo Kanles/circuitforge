@@ -137,14 +137,35 @@ export function createProjectController(
   return {
     getSnapshot: (): ProjectSnapshot => snapshot,
 
-    add(typeId: string, position?: CanvasPosition, rotation: Rotation = 0): string | null {
+    add(
+      typeId: string,
+      position?: CanvasPosition,
+      rotation: Rotation = 0,
+      mountTarget?: { boardId: string; anchorContactId: string; rotation: Rotation },
+    ): string | null {
       if (disposed || !isEditableType(typeId)) return null
       const target =
         position ?? findProjectPosition(useEditorStore.getState().project.components, typeId)
       if (!finitePosition(target)) return null
       return batch(() => {
         preview = null
-        return useEditorStore.getState().addComponent(typeId, target, rotation)
+        const addedId = useEditorStore.getState().addComponent(typeId, target, rotation)
+        if (addedId && mountTarget) {
+          const mountRes = useEditorStore
+            .getState()
+            .mountComponent(
+              addedId,
+              mountTarget.boardId,
+              mountTarget.anchorContactId,
+              mountTarget.rotation,
+            )
+          if (mountRes.ok) {
+            onMessage?.(`${addedId} encajado en ${mountTarget.boardId}.${mountTarget.anchorContactId}.`)
+          } else if (mountRes.error) {
+            onMessage?.(mountRes.error)
+          }
+        }
+        return addedId
       })
     },
 

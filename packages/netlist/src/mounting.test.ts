@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BREADBOARD_CONTACTS } from './breadboard.js'
+import { BREADBOARD_CONTACTS, BREADBOARD_PITCH } from './breadboard.js'
 import { COMPONENT_INDEX, getDefaultParameters } from './componentRegistry.js'
 import { buildMount, getMountFootprint, resolveMountedPose, validateMount } from './mounting.js'
 import { connectPins, createEmptyProject, removeComponent, removeWire } from './netlist.js'
@@ -125,8 +125,8 @@ describe('canonical mechanical mounts', () => {
         (contact) => contact.pinId === mount.contacts[1]?.contactId,
       )
       const theta = (rotation * Math.PI) / 180
-      expect((b?.x ?? 0) - (a?.x ?? 0)).toBeCloseTo(0.16 * Math.cos(theta))
-      expect((b?.z ?? 0) - (a?.z ?? 0)).toBeCloseTo(-0.16 * Math.sin(theta))
+      expect((b?.x ?? 0) - (a?.x ?? 0)).toBeCloseTo(BREADBOARD_PITCH * Math.cos(theta))
+      expect((b?.z ?? 0) - (a?.z ?? 0)).toBeCloseTo(-BREADBOARD_PITCH * Math.sin(theta))
     },
   )
 

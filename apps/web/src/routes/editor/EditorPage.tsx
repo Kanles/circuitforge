@@ -19,8 +19,6 @@ import { EditorHeader } from '@/features/editor/components/EditorHeader'
 import { EditorInspectorDrawer } from '@/features/editor/components/EditorInspectorDrawer'
 import { EditorStatusBar } from '@/features/editor/components/EditorStatusBar'
 import { type CadTool, EditorToolRail } from '@/features/editor/components/EditorToolRail'
-import { ProbeCalloutHUD } from '@/features/editor/components/ProbeCalloutHUD'
-import { WiringGuideOverlay } from '@/features/editor/components/WiringGuideOverlay'
 import { WorkspaceSplit } from '@/features/editor/workspace/WorkspaceSplit'
 import { canShowSplit, clampSplitWidth } from '@/features/editor/workspace/workspaceLayout'
 import { isEditableType } from '@/features/nexo/capabilities'
@@ -76,6 +74,16 @@ const WireConfirmDialog = lazy(() =>
 const WireBarHUD = lazy(() =>
   import('@/features/editor/components/WireBarHUD').then((m) => ({
     default: m.WireBarHUD,
+  })),
+)
+const ProbeCalloutHUD = lazy(() =>
+  import('@/features/editor/components/ProbeCalloutHUD').then((m) => ({
+    default: m.ProbeCalloutHUD,
+  })),
+)
+const WiringGuideOverlay = lazy(() =>
+  import('@/features/editor/components/WiringGuideOverlay').then((m) => ({
+    default: m.WiringGuideOverlay,
   })),
 )
 
@@ -557,6 +565,17 @@ export function EditorPage() {
       onUpdateParameter: (componentId, key, value) => {
         controllerRef.current?.updateParameter(componentId, key, value)
       },
+      onAutoMount: (componentId, target) => {
+        const res = controllerRef.current?.mountComponent(
+          componentId,
+          target.boardId,
+          target.anchorContactId,
+          target.rotation,
+        )
+        if (res?.ok) {
+          setMessage(`${componentId} encajado en ${target.boardId}.${target.anchorContactId}.`)
+        }
+      },
     }),
     [],
   )
@@ -758,6 +777,7 @@ export function EditorPage() {
                     pendingPlacement.typeId,
                     res.position,
                     pendingPlacement.rotation,
+                    res.mountTarget,
                   )
                   cancelPlacement()
                 } else {
@@ -795,7 +815,7 @@ export function EditorPage() {
                 const res = sceneRef.current?.setPlacementPreview(droppedType, e.clientX, e.clientY, 0)
                 sceneRef.current?.setPlacementPreview(null)
                 if (res?.valid) {
-                  controllerRef.current?.add(droppedType, res.position, 0)
+                  controllerRef.current?.add(droppedType, res.position, 0, res.mountTarget)
                 } else {
                   setMessage('Suelta el componente sobre una zona libre del lienzo 3D.')
                 }
@@ -826,13 +846,17 @@ export function EditorPage() {
                 </span>
               </div>
 
-              <WiringGuideOverlay
-                pending={snapshot?.wiring.pending}
-                hoveredPin={hoveredPin}
-                onCancel={cancel}
-                error={snapshot?.wiring.error}
-                totalWires={wires.length}
-              />
+              {(snapshot?.wiring.pending || snapshot?.wiring.error) && (
+                <Suspense fallback={null}>
+                  <WiringGuideOverlay
+                    pending={snapshot?.wiring.pending}
+                    hoveredPin={hoveredPin}
+                    onCancel={cancel}
+                    error={snapshot?.wiring.error}
+                    totalWires={wires.length}
+                  />
+                </Suspense>
+              )}
 
               {!snapshot?.wiring.pending && (project?.components.length ?? 0) === 0 && (
                 <section className="cf-cad-empty-strip" aria-label="Inicio rápido">
@@ -873,10 +897,11 @@ export function EditorPage() {
                 </Suspense>
               )}
 
-              <ProbeCalloutHUD
-                component={selected ?? null}
-                active={activeCadTool === 'probe' && !snapshot?.wiring.pending}
-              />
+              {activeCadTool === 'probe' && !snapshot?.wiring.pending && (
+                <Suspense fallback={null}>
+                  <ProbeCalloutHUD component={selected ?? null} active />
+                </Suspense>
+              )}
 
               {pendingPlacement && (
                 <div className="cf-placement-hud" role="status" aria-live="polite">
@@ -1094,6 +1119,7 @@ export function EditorPage() {
         <EditorStatusBar
           activeTool={activeCadTool}
           selectedId={snapshot?.selectedId ?? null}
+          selectedLabel={selected ? (CATALOG_INDEX.get(selected.typeId)?.name ?? selected.id) : null}
           hasPendingWire={Boolean(snapshot?.wiring.pending)}
           ercViolationsCount={ercViolationsCount}
           hasErcError={hasErcError}

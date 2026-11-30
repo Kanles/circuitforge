@@ -6,6 +6,7 @@ import type { CadTool } from './EditorToolRail'
 export interface EditorStatusBarProps {
   activeTool: CadTool
   selectedId: string | null
+  selectedLabel?: string | null
   hasPendingWire: boolean
   ercViolationsCount: number
   hasErcError: boolean
@@ -18,6 +19,7 @@ export interface EditorStatusBarProps {
 export const EditorStatusBar: React.FC<EditorStatusBarProps> = ({
   activeTool,
   selectedId,
+  selectedLabel,
   hasPendingWire,
   ercViolationsCount,
   hasErcError,
@@ -38,7 +40,7 @@ export const EditorStatusBar: React.FC<EditorStatusBarProps> = ({
   } else if (activeTool === 'probe') {
     hint = 'Modo Sonda: selecciona un componente o abre Telemetría (Ctrl+J) para inspeccionar V/I/P'
   } else if (selectedId) {
-    hint = `${selectedId} seleccionado · R rotar · F encuadrar · Supr eliminar`
+    hint = `${selectedLabel ?? selectedId} seleccionado · R rotar · F encuadrar · Supr eliminar`
   }
 
   return (

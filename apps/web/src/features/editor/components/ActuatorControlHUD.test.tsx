@@ -43,8 +43,7 @@ describe('ActuatorControlHUD', () => {
     const html = renderToStaticMarkup(
       <ActuatorControlHUD selectedComponent={pot} onUpdateParameter={vi.fn()} />,
     )
-    expect(html).toContain('RV1')
-    expect(html).toContain('potentiometer')
+    expect(html).toContain('Potenciómetro')
     expect(html).toContain('50%')
     expect(html).toContain('R(A-W)')
     expect(html).toContain('R(W-B)')
@@ -65,7 +64,7 @@ describe('ActuatorControlHUD', () => {
     const html = renderToStaticMarkup(
       <ActuatorControlHUD selectedComponent={ldr} onUpdateParameter={vi.fn()} />,
     )
-    expect(html).toContain('S1')
+    expect(html).toContain('Fotorresistencia')
     expect(html).toContain('100 lux')
     expect(html).toContain('Resistencia efectiva:')
   })
@@ -84,7 +83,7 @@ describe('ActuatorControlHUD', () => {
     const html = renderToStaticMarkup(
       <ActuatorControlHUD selectedComponent={ntc} onUpdateParameter={vi.fn()} />,
     )
-    expect(html).toContain('RT1')
+    expect(html).toContain('Termistor NTC')
     expect(html).toContain('25 °C')
     expect(html).toContain('10.00 kΩ')
   })
@@ -104,7 +103,7 @@ describe('ActuatorControlHUD', () => {
     const html = renderToStaticMarkup(
       <ActuatorControlHUD selectedComponent={servo} onUpdateParameter={vi.fn()} />,
     )
-    expect(html).toContain('M1')
+    expect(html).toContain('Servomotor')
     expect(html).toContain('90°')
     expect(html).toContain('1500 µs')
   })
@@ -123,7 +122,7 @@ describe('ActuatorControlHUD', () => {
     const html = renderToStaticMarkup(
       <ActuatorControlHUD selectedComponent={button} onUpdateParameter={vi.fn()} />,
     )
-    expect(html).toContain('SW1')
+    expect(html).toContain('Pulsador')
     expect(html).toContain('En reposo (Abierto)')
   })
 })

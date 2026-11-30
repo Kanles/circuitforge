@@ -1,5 +1,6 @@
 import { BREADBOARD_TYPE_ID, COMPONENT_INDEX, type Project } from '@circuitforge/netlist'
 import type React from 'react'
+import { formatEndpointLabel } from '@/features/nexo/spanishLabels'
 
 export interface EditorOutlinerProps {
   project: Project | null
@@ -30,7 +31,7 @@ export const EditorOutliner: React.FC<EditorOutlinerProps> = ({
           <p className="cf-outliner-empty">Sin protoboards en escena</p>
         ) : (
           <ul className="cf-outliner-list">
-            {boards.map((board) => (
+            {boards.map((board, index) => (
               <li key={board.id}>
                 <button
                   type="button"
@@ -38,8 +39,9 @@ export const EditorOutliner: React.FC<EditorOutlinerProps> = ({
                   aria-pressed={selectedId === board.id}
                   onClick={() => onSelectComponent(board.id)}
                 >
-                  <span className="cf-outliner-id">{board.id}</span>
-                  <span className="cf-outliner-name">Protoboard</span>
+                  <span className="cf-outliner-name">
+                    {boards.length > 1 ? `Protoboard ${index + 1}` : 'Protoboard'}
+                  </span>
                 </button>
               </li>
             ))}
@@ -67,7 +69,6 @@ export const EditorOutliner: React.FC<EditorOutlinerProps> = ({
                     aria-pressed={isSelected}
                     onClick={() => onSelectComponent(part.id)}
                   >
-                    <span className="cf-outliner-id">{part.id}</span>
                     <span className="cf-outliner-name">{def?.name ?? part.typeId}</span>
                   </button>
                   <button
@@ -98,12 +99,12 @@ export const EditorOutliner: React.FC<EditorOutlinerProps> = ({
           <p className="cf-outliner-empty">Sin conexiones activas</p>
         ) : (
           <ul className="cf-outliner-list">
-            {project.nets.map((net) => (
+            {project.nets.map((net, index) => (
               <li key={net.id}>
                 <div className="cf-outliner-net">
-                  <span className="cf-outliner-id">{net.id}</span>
+                  <span className="cf-outliner-id">Red {index + 1}</span>
                   <span className="cf-outliner-name">
-                    {net.pins.map((p) => `${p.componentId}.${p.pinId}`).join(' ↔ ')}
+                    {net.pins.map((p) => formatEndpointLabel(project, p)).join(' ↔ ')}
                   </span>
                 </div>
               </li>

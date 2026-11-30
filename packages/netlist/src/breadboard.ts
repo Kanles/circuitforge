@@ -4,7 +4,7 @@
  * (no midpoint break). Rail labels are markings, never voltage sources.
  */
 export const BREADBOARD_TYPE_ID = 'breadboard'
-export const BREADBOARD_PITCH = 0.16
+export const BREADBOARD_PITCH = 0.28
 
 export interface BreadboardContact {
   readonly pinId: string
@@ -18,23 +18,25 @@ export interface BreadboardGroup {
   readonly pinIds: readonly string[]
 }
 
+const p = (steps: number) => Number((steps * BREADBOARD_PITCH).toFixed(2))
+
 const columns = [
-  ['a', -0.96],
-  ['b', -0.8],
-  ['c', -0.64],
-  ['d', -0.48],
-  ['e', -0.32],
-  ['f', 0.32],
-  ['g', 0.48],
-  ['h', 0.64],
-  ['i', 0.8],
-  ['j', 0.96],
+  ['a', p(-6)],
+  ['b', p(-5)],
+  ['c', p(-4)],
+  ['d', p(-3)],
+  ['e', p(-2)],
+  ['f', p(2)],
+  ['g', p(3)],
+  ['h', p(4)],
+  ['i', p(5)],
+  ['j', p(6)],
 ] as const
 const rails = [
-  ['rail_top_positive', -1.6],
-  ['rail_top_negative', -1.44],
-  ['rail_bottom_negative', 1.44],
-  ['rail_bottom_positive', 1.6],
+  ['rail_top_positive', p(-10)],
+  ['rail_top_negative', p(-9)],
+  ['rail_bottom_negative', p(9)],
+  ['rail_bottom_positive', p(10)],
 ] as const
 const contacts: BreadboardContact[] = []
 for (let row = 1; row <= 30; row++) {

@@ -43,6 +43,7 @@ function NexoSceneComponent({ mode, snapshot, actions, onReady, className }: Nex
       onPinHover: (endpoint) => actionsRef.current?.onPinHover?.(endpoint),
       onUpdateParameter: (componentId, key, value) =>
         actionsRef.current?.onUpdateParameter?.(componentId, key, value),
+      onAutoMount: (componentId, target) => actionsRef.current?.onAutoMount?.(componentId, target),
     }
 
     async function initialize(host: HTMLDivElement) {

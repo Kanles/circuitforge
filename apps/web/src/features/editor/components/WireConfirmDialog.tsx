@@ -1,5 +1,6 @@
 import type { Project, Wire } from '@circuitforge/netlist'
 import { useEffect, useId, useRef } from 'react'
+import { formatComponentName, formatPinLabel } from '@/features/nexo/spanishLabels'
 import './WireConfirmDialog.css'
 
 export interface WireConfirmDialogProps {
@@ -11,7 +12,7 @@ export interface WireConfirmDialogProps {
 
 function componentLabel(project: Project | null, componentId: string): string {
   const comp = project?.components.find((c) => c.id === componentId)
-  return comp ? `${comp.id} (${comp.typeId})` : componentId
+  return formatComponentName(comp, componentId)
 }
 
 export function WireConfirmDialog({ wire, project, onCancel, onConfirm }: WireConfirmDialogProps) {
@@ -91,7 +92,7 @@ export function WireConfirmDialog({ wire, project, onCancel, onConfirm }: WireCo
           </div>
           <div>
             <dt>Terminal de origen</dt>
-            <dd>{wire.from.pinId}</dd>
+            <dd>{formatPinLabel(wire.from.pinId)}</dd>
           </div>
           <div>
             <dt>Componente destino</dt>
@@ -99,7 +100,7 @@ export function WireConfirmDialog({ wire, project, onCancel, onConfirm }: WireCo
           </div>
           <div>
             <dt>Terminal de destino</dt>
-            <dd>{wire.to.pinId}</dd>
+            <dd>{formatPinLabel(wire.to.pinId)}</dd>
           </div>
         </dl>
 

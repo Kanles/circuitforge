@@ -4,7 +4,11 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { useSimulationStore } from '../simulation/useSimulationStore'
 import { frameCameraBounds } from './cameraFraming'
-import { createProjectLayer, type PlacementPreviewResult } from './editor3d'
+import {
+  createProjectLayer,
+  type MountTarget,
+  type PlacementPreviewResult,
+} from './editor3d'
 import type { ProjectSnapshot } from './projectController'
 
 export interface ProjectSceneActions {
@@ -17,6 +21,7 @@ export interface ProjectSceneActions {
   onDragCancel(): void
   onPinHover?(endpoint: PinEndpoint | null): void
   onUpdateParameter?(componentId: string, key: string, value: ParamValue): void
+  onAutoMount?(componentId: string, target: MountTarget): void
 }
 
 export type SceneAPI = ReturnType<typeof createElectronicsScene>

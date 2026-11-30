@@ -85,9 +85,9 @@ describe('explicit breadboard insertion UI', () => {
         onUnmount={() => ({ ok: true })}
       />,
     )
-    expect(markup).toContain('Insertado en BB1')
-    expect(markup).toContain('P1.a → BB1.a1')
-    expect(markup).toContain('P1.b → BB1.a6')
+    expect(markup).toContain('Insertado en Protoboard')
+    expect(markup).toContain('Terminal A → Fila A, col. 1')
+    expect(markup).toContain('Terminal B → Fila A, col. 6')
     expect(markup).toContain('Recolocar')
     expect(markup).toContain('Extraer')
     expect(markup).toContain('esta pieza la sigue')
