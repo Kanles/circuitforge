@@ -1,6 +1,4 @@
-/* ── CircuitForge Landing — Carrusel Inmersivo 3D (E2) ──────────────────────
-   Todos los colores, tipografías, radios y duraciones provienen de tokens.css.
-   Cero hexadecimales crudos en este archivo. */
+
 
 .cf-landing {
   position: relative;
@@ -11,7 +9,7 @@
   padding-top: 64px;
 }
 
-/* ── Hero Carrusel Inmersivo ──────────────────────────────────────────────── */
+
 .cf-carousel-hero {
   position: relative;
   min-height: calc(100dvh - 64px);
@@ -21,9 +19,14 @@
   padding: 28px clamp(20px, 4vw, 56px) 28px;
   isolation: isolate;
   overflow: hidden;
+  background-image:
+    linear-gradient(135deg, transparent 48%, rgba(232, 168, 124, 0.08) 48.2%, transparent 48.5%),
+    linear-gradient(to right, rgba(34, 48, 60, 0.2) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(34, 48, 60, 0.2) 1px, transparent 1px);
+  background-size: 100% 100%, 20px 20px, 20px 20px;
 }
 
-/* Halo de acento por pieza (bg_shift: 800ms) */
+
 .cf-carousel-halo {
   position: absolute;
   inset: -12% -10% auto -10%;
@@ -72,7 +75,7 @@
   );
 }
 
-/* Grid principal del hero */
+
 .cf-carousel-grid {
   display: grid;
   grid-template-columns: auto minmax(300px, 1.05fr) minmax(320px, 1.15fr);
@@ -84,7 +87,7 @@
   margin: 0 auto;
 }
 
-/* Rail vertical izquierdo: puntos + contador 01/04 */
+
 .cf-carousel-rail {
   display: flex;
   flex-direction: column;
@@ -133,7 +136,7 @@
   border-color: var(--cf-ember);
 }
 
-/* Columna de contenido izquierdo */
+
 .cf-carousel-copy {
   display: flex;
   flex-direction: column;
@@ -155,13 +158,14 @@
   color: var(--cf-copper);
 }
 
-/* Título con mask-wipe 600ms en dos pesos */
+
 .cf-carousel-title {
   margin: 0;
   font-family: var(--cf-font-display);
   font-size: clamp(2.1rem, 4.2vw, 3.35rem);
   line-height: 1.06;
-  letter-spacing: var(--cf-tracking-tight);
+  letter-spacing: -0.02em;
+  white-space: normal;
   color: var(--cf-text);
   animation: cf-title-wipe var(--cf-title-wipe) var(--cf-ease-out) both;
 }
@@ -193,7 +197,7 @@
   }
 }
 
-/* Card glassmorphism Resumen | Pines (card_fade: 400ms) */
+
 .cf-spec-card {
   background: rgba(19, 26, 34, 0.78);
   backdrop-filter: blur(18px);
@@ -307,7 +311,7 @@
   flex-shrink: 0;
 }
 
-/* CTAs del Hero */
+
 .cf-carousel-actions {
   display: flex;
   align-items: center;
@@ -380,7 +384,7 @@
   background: var(--cf-alert);
 }
 
-/* Escenario 3D derecho (rotación entrante 15° -> settle 1200ms) */
+
 .cf-carousel-stage-wrap {
   position: relative;
   height: clamp(320px, 52vh, 500px);
@@ -432,7 +436,7 @@
   border-color: var(--cf-ember);
 }
 
-/* Selector inferior de 4 piezas con pill deslizante (thumb_pill: 300ms) */
+
 .cf-thumb-bar {
   position: relative;
   display: grid;
@@ -491,7 +495,7 @@
   font-weight: 600;
 }
 
-/* ── Sección 2: Categorías + 3 Pilares para Principiantes ─────────────────── */
+
 .cf-landing-pillars {
   max-width: 1380px;
   margin: 0 auto;
@@ -573,7 +577,7 @@
   color: var(--cf-muted);
 }
 
-/* ── Footer compacto ──────────────────────────────────────────────────────── */
+
 .cf-landing-footer {
   border-top: 1px solid var(--cf-line);
   padding: 20px clamp(20px, 4vw, 56px);
