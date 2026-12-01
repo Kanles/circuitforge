@@ -23,6 +23,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@circuitforge/solver':
+        specifier: workspace:*
+        version: link:../../packages/solver
       '@circuitforge/validation':
         specifier: workspace:*
         version: link:../../packages/validation
@@ -86,6 +89,19 @@ importers:
         version: 3.2.7(@types/node@26.6.5)(jiti@2.7.0)(lightningcss@1.33.0)
 
   packages/netlist:
+    devDependencies:
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^3.2.4
+        version: 3.2.7(@types/node@26.6.5)(jiti@2.7.0)(lightningcss@1.33.0)
+
+  packages/solver:
+    dependencies:
+      '@circuitforge/netlist':
+        specifier: workspace:*
+        version: link:../netlist
     devDependencies:
       typescript:
         specifier: ^5.9.3
