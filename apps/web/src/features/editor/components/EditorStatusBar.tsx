@@ -1,5 +1,4 @@
 import type React from 'react'
-import { useEffect, useState } from 'react'
 import { useSimulationStore } from '@/features/simulation/useSimulationStore'
 import { IconChevron, IconTelemetryPulse } from '@/ui/TechnicalIcons'
 import type { CadTool } from './EditorToolRail'
@@ -34,22 +33,6 @@ export const EditorStatusBar: React.FC<EditorStatusBarProps> = ({
   const simResult = useSimulationStore((s) => s.result)
   const metrics = useSimulationStore((s) => s.metrics)
   const showLiveMetrics = isRunning && !simError
-  const [reducedMotion, setReducedMotion] = useState(() => {
-    try {
-      return localStorage.getItem('circuitforge:reducedMotion') === 'true'
-    } catch {
-      return false
-    }
-  })
-
-  useEffect(() => {
-    document.documentElement.dataset.reducedMotion = reducedMotion ? 'true' : 'false'
-    try {
-      localStorage.setItem('circuitforge:reducedMotion', String(reducedMotion))
-    } catch {
-      // ignore storage errors
-    }
-  }, [reducedMotion])
 
   let hint = 'Clic en pin para cablear · Ctrl+K paleta · F5 simular · [ / ] docks'
   if (hasPendingWire) {
@@ -90,33 +73,20 @@ export const EditorStatusBar: React.FC<EditorStatusBarProps> = ({
 
       <p className="cf-status-hint">{hint}</p>
 
-      <div className="cf-status-metrics">
-        <button
-          type="button"
-          className={`cf-status-erc${reducedMotion ? ' is-open' : ''}`}
-          onClick={() => setReducedMotion((prev) => !prev)}
-          aria-pressed={reducedMotion}
-          aria-label="Reducir movimiento en la interfaz"
-          title="Reducir movimiento"
-        >
-          {reducedMotion ? 'Movimiento: reducido' : 'Reducir movimiento'}
-        </button>
-
-        <button
-          type="button"
-          className={`nx-button nx-button-secondary cf-status-toggle${bottomDockOpen ? ' is-open' : ''}`}
-          onClick={onToggleBottomDock}
-          aria-expanded={bottomDockOpen}
-          aria-controls="telemetry-tray"
-          title="Alternar panel de Telemetría (Ctrl+J)"
-        >
-          <IconTelemetryPulse size={14} />
-          <span>Telemetría</span>
-          {isRunning && !bottomDockOpen && <span className="cf-status-live-dot" aria-hidden="true" />}
-          <kbd className="cf-kbd">Ctrl+J</kbd>
-          <IconChevron size={12} up={!bottomDockOpen} />
-        </button>
-      </div>
+      <button
+        type="button"
+        className={`nx-button nx-button-secondary cf-status-toggle${bottomDockOpen ? ' is-open' : ''}`}
+        onClick={onToggleBottomDock}
+        aria-expanded={bottomDockOpen}
+        aria-controls="telemetry-tray"
+        title="Alternar panel de Telemetría (Ctrl+J)"
+      >
+        <IconTelemetryPulse size={14} />
+        <span>Telemetría</span>
+        {isRunning && !bottomDockOpen && <span className="cf-status-live-dot" aria-hidden="true" />}
+        <kbd className="cf-kbd">Ctrl+J</kbd>
+        <IconChevron size={12} up={!bottomDockOpen} />
+      </button>
     </footer>
   )
 }

@@ -27,7 +27,7 @@ export const ProbeCalloutHUD: React.FC<ProbeCalloutHUDProps> = ({ component, act
   return (
     <aside className="cf-probe-hud" aria-label={`Sonda en ${compName}`}>
       <div className="cf-probe-head">
-        <span className={`cf-probe-dot${isRunning ? ' cf-dot-halo' : ''}`} />
+        <span className="cf-probe-dot" />
         <strong>Sonda: {compName}</strong>
         <span>{isRunning ? 'En vivo' : 'Pausa'}</span>
       </div>

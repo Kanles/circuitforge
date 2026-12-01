@@ -1,5 +1,5 @@
-
-
+/* Estilos base del workspace del editor extraidos de nexo.css */
+/* 4. Dock Flotante de Cámara 3D (Cápsula Frosted Glass Apple iOS) */
 .nx-mount-hud-top {
   position: absolute;
   top: 18px;
@@ -35,7 +35,7 @@
 .nx-hud-dock-btn {
   border: 1px solid transparent;
   background: transparent;
-  color: var(--cf-text-secondary);
+  color: #475569;
   font-size: 12px;
   font-weight: 550;
   padding: 6px 14px;
@@ -49,15 +49,15 @@
 }
 .nx-hud-dock-btn:hover {
   background: rgba(0, 0, 0, 0.04);
-  color: var(--cf-bg);
+  color: #0f172a;
 }
 .nx-hud-dock-btn:active {
   transform: scale(0.97);
 }
 .nx-hud-dock-btn[aria-pressed="true"] {
-  background: var(--cf-ember);
-  border-color: var(--cf-ember);
-  color: var(--cf-white);
+  background: #1a62ff;
+  border-color: #1a62ff;
+  color: #ffffff;
   font-weight: 600;
   box-shadow: 0 2px 10px rgba(26, 98, 255, 0.25);
 }
@@ -74,15 +74,15 @@
   pointer-events: auto;
 }
 
-
+/* 5. Badges y estado */
 .nx-toolbar-status-badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 4px 10px;
-  background: var(--cf-ember-soft);
+  background: #eef4ff;
   border: 1px solid rgba(26, 98, 255, 0.2);
-  color: var(--cf-ember);
+  color: #1a62ff;
   border-radius: 9999px;
   font-size: 11px;
   font-weight: 600;
@@ -90,15 +90,15 @@
 .nx-badge {
   display: inline-flex;
   padding: 3px 10px;
-  background: var(--cf-ember-soft);
-  color: var(--cf-ember);
+  background: #eef4ff;
+  color: #1a62ff;
   border: 1px solid rgba(26, 98, 255, 0.15);
   border-radius: 9999px;
   font-size: 11px;
   font-weight: 600;
 }
 
-
+/* 6. Panel de Telemetría y Simulación MNA (Apple iOS Style) */
 .nx-sim-toolbar-btn {
   display: inline-flex;
   align-items: center;
@@ -108,29 +108,29 @@
   font-size: 12px;
   font-weight: 600;
   border: 1px solid rgba(0, 0, 0, 0.08);
-  background: var(--cf-white);
-  color: var(--cf-bg);
+  background: #ffffff;
+  color: #0f172a;
   cursor: pointer;
   transition: all 0.15s cubic-bezier(0.2, 0, 0, 1);
   margin-left: auto;
 }
 
 .nx-sim-toolbar-btn:hover {
-  background: var(--cf-surface-alt);
+  background: #f8fafc;
   border-color: rgba(26, 98, 255, 0.25);
-  color: var(--cf-ember);
+  color: #1a62ff;
 }
 
 .nx-sim-toolbar-btn.active {
-  background: rgba(61, 220, 151, 0.12);
+  background: #ecfdf5;
   border-color: rgba(16, 185, 129, 0.35);
-  color: var(--cf-signal);
+  color: #065f46;
 }
 
 .nx-sim-card {
   margin-top: 16px;
   padding: 14px 16px;
-  background: var(--cf-surface-alt);
+  background: #f8fafc;
   border: 1px solid rgba(0, 0, 0, 0.06);
   border-radius: 14px;
   display: flex;
@@ -155,17 +155,17 @@
   width: 8px;
   height: 8px;
   border-radius: 9999px;
-  background: var(--cf-muted);
+  background: #94a3b8;
   display: inline-block;
 }
 
 .nx-sim-dot[data-status="active"] {
-  background: var(--cf-signal);
+  background: #10b981;
   box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
 }
 
 .nx-sim-dot[data-status="error"] {
-  background: var(--cf-ember);
+  background: #ef4444;
   box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2);
 }
 
@@ -173,15 +173,57 @@
   margin: 0;
   font-size: 13px;
   font-weight: 600;
-  color: var(--cf-bg);
+  color: #0f172a;
   letter-spacing: -0.01em;
 }
 
 .nx-sim-hint {
   margin: 0;
   font-size: 12px;
-  color: var(--cf-text-muted);
+  color: #64748b;
   line-height: 1.4;
+}
+
+.nx-sim-btn-primary {
+  padding: 5px 12px;
+  background: #1a62ff;
+  color: #ffffff;
+  border: none;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    transform 0.15s cubic-bezier(0.2, 0, 0, 1),
+    background-color 0.15s ease;
+}
+
+.nx-sim-btn-primary:hover {
+  background: #1450d0;
+}
+
+.nx-sim-btn-primary:active {
+  transform: scale(0.96);
+}
+
+.nx-sim-btn-stop {
+  padding: 5px 12px;
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.15s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.nx-sim-btn-stop:hover {
+  background: #e2e8f0;
+}
+
+.nx-sim-btn-stop:active {
+  transform: scale(0.96);
 }
 
 .nx-sim-error {
@@ -189,11 +231,11 @@
   align-items: flex-start;
   gap: 8px;
   padding: 8px 10px;
-  background: var(--cf-danger-bg);
-  border: 1px solid var(--cf-danger-bg-hover);
+  background: #fef2f2;
+  border: 1px solid #fee2e2;
   border-radius: 8px;
   font-size: 11px;
-  color: var(--cf-danger);
+  color: #b91c1c;
   line-height: 1.35;
 }
 
@@ -208,7 +250,7 @@
   flex-direction: column;
   gap: 2px;
   padding: 8px 10px;
-  background: var(--cf-white);
+  background: #ffffff;
   border: 1px solid rgba(0, 0, 0, 0.04);
   border-radius: 10px;
 }
@@ -220,7 +262,7 @@
 .nx-sim-metric-label {
   font-size: 10px;
   font-weight: 500;
-  color: var(--cf-text-muted);
+  color: #64748b;
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -228,7 +270,7 @@
 .nx-sim-metric-val {
   font-size: 14px;
   font-weight: 600;
-  color: var(--cf-bg);
+  color: #0f172a;
   font-variant-numeric: tabular-nums;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
@@ -238,11 +280,11 @@
   margin-top: 2px;
   font-size: 12px;
   font-weight: 600;
-  color: var(--cf-text-muted);
+  color: #64748b;
 }
 
 .nx-sim-metric-badge[data-lit="true"] {
-  color: var(--cf-signal);
+  color: #10b981;
 }
 
 .nx-sim-pins-list {
@@ -259,7 +301,7 @@
   border: 1px solid rgba(0, 0, 0, 0.05);
   border-radius: 8px;
   overflow: hidden;
-  background: var(--cf-white);
+  background: #ffffff;
 }
 
 .nx-sim-pin-row {
@@ -277,23 +319,23 @@
 
 .nx-sim-pin-name {
   font-weight: 600;
-  color: var(--cf-surface);
+  color: #1e293b;
   min-width: 48px;
 }
 
 .nx-sim-pin-net {
-  color: var(--cf-text-muted);
+  color: #64748b;
   font-size: 10px;
 }
 
 .nx-sim-pin-voltage {
   font-weight: 600;
-  color: var(--cf-ember);
+  color: #1a62ff;
   font-variant-numeric: tabular-nums;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-
+/* 7. Segmented Control & Header Center (Apple iOS HIG) */
 .nx-header-center {
   display: flex;
   align-items: center;
@@ -310,20 +352,20 @@
 .nx-project-name {
   font-size: 13px;
   font-weight: 600;
-  color: var(--cf-bg);
+  color: #0f172a;
   letter-spacing: -0.01em;
 }
 
 .nx-stats-badge {
   font-size: 11px;
-  color: var(--cf-text-muted);
+  color: #64748b;
   font-variant-numeric: tabular-nums;
 }
 
 .nx-cancel-wiring-btn {
   border: 1px solid rgba(26, 98, 255, 0.25);
-  background: var(--cf-white);
-  color: var(--cf-ember);
+  background: #ffffff;
+  color: #1a62ff;
   border-radius: 9999px;
   padding: 2px 10px;
   font-size: 11px;
@@ -340,7 +382,7 @@
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  background: var(--cf-pearl);
+  background: #f1f5f9;
   padding: 3px;
   border-radius: 9999px;
   border: 1px solid rgba(0, 0, 0, 0.05);
@@ -355,7 +397,7 @@
   border-radius: 9999px;
   border: none;
   background: transparent;
-  color: var(--cf-text-muted);
+  color: #64748b;
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
@@ -368,7 +410,7 @@
 }
 
 .nx-segmented-pill:hover:not(:disabled) {
-  color: var(--cf-bg);
+  color: #0f172a;
 }
 
 .nx-segmented-pill:active:not(:disabled) {
@@ -376,8 +418,8 @@
 }
 
 .nx-segmented-pill.active {
-  background: var(--cf-white);
-  color: var(--cf-bg);
+  background: #ffffff;
+  color: #0f172a;
   font-weight: 600;
   box-shadow:
     0 1px 3px rgba(0, 0, 0, 0.08),
@@ -404,12 +446,12 @@
 .nx-tools-empty {
   padding: 32px 16px;
   text-align: center;
-  color: var(--cf-text-muted);
+  color: #64748b;
   font-size: 13px;
   line-height: 1.5;
 }
 
-
+/* 8. Bandeja de Telemetría Flotante (WashOS / Apple HIG Dashboard Style) */
 .nx-telemetry-tray {
   margin: 0 16px 16px 16px;
   border-radius: 20px;
@@ -440,7 +482,7 @@
   margin: 0;
   font-size: 13px;
   font-weight: 600;
-  color: var(--cf-bg);
+  color: #0f172a;
   letter-spacing: -0.01em;
 }
 
@@ -459,15 +501,15 @@
 }
 
 .nx-telemetry-dots .dot-blue {
-  background: var(--cf-ember);
+  background: #1a62ff;
 }
 
 .nx-telemetry-dots .dot-amber {
-  background: var(--cf-alert);
+  background: #f59e0b;
 }
 
 .nx-telemetry-dots .dot-green {
-  background: var(--cf-signal);
+  background: #10b981;
 }
 
 .nx-telemetry-perf-pill {
@@ -475,8 +517,8 @@
   font-size: 11px;
   padding: 2px 8px;
   border-radius: 9999px;
-  background: rgba(61, 220, 151, 0.12);
-  color: var(--cf-signal);
+  background: #ecfdf5;
+  color: #065f46;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   border: 1px solid rgba(16, 185, 129, 0.2);
@@ -488,9 +530,9 @@
   gap: 6px;
   padding: 4px 12px;
   border-radius: 9999px;
-  background: var(--cf-pearl);
+  background: #f1f5f9;
   border: 1px solid rgba(0, 0, 0, 0.05);
-  color: var(--cf-text-secondary);
+  color: #475569;
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
@@ -500,8 +542,8 @@
 }
 
 .nx-telemetry-toggle-btn:hover {
-  background: var(--cf-grid);
-  color: var(--cf-bg);
+  background: #e2e8f0;
+  color: #0f172a;
 }
 
 .nx-telemetry-toggle-btn:active {
@@ -521,7 +563,7 @@
 }
 
 .nx-metric-widget {
-  background: var(--cf-white);
+  background: #ffffff;
   border: 1px solid rgba(0, 0, 0, 0.06);
   border-radius: 16px;
   padding: 12px 16px;
@@ -550,7 +592,7 @@
 .nx-metric-widget-label {
   font-size: 10px;
   font-weight: 600;
-  color: var(--cf-text-muted);
+  color: #64748b;
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -558,7 +600,7 @@
 .nx-metric-widget-value {
   font-size: 22px;
   font-weight: 700;
-  color: var(--cf-bg);
+  color: #0f172a;
   font-variant-numeric: tabular-nums slashed-zero;
   letter-spacing: -0.02em;
   display: flex;
@@ -579,17 +621,17 @@
   text-align: left;
   font-size: 13px;
   font-weight: 600;
-  color: var(--cf-text-muted);
+  color: #64748b;
   font-variant-numeric: tabular-nums;
 }
 
 .nx-metric-unit {
   font-size: 12px;
   font-weight: 500;
-  color: var(--cf-text-muted);
+  color: #64748b;
 }
 
-
+/* Indicador analógico de barra (Bargraph tipo Keysight 34461A) con 0.00 CLS */
 .nx-bargraph-container {
   display: flex;
   flex-direction: column;
@@ -614,15 +656,15 @@
 }
 
 .nx-bargraph-fill.voltage {
-  background: linear-gradient(90deg, var(--cf-copper), var(--cf-ember));
+  background: linear-gradient(90deg, #3b82f6, #1d4ed8);
 }
 
 .nx-bargraph-fill.current {
-  background: linear-gradient(90deg, var(--cf-signal), var(--cf-signal));
+  background: linear-gradient(90deg, #10b981, #059669);
 }
 
 .nx-bargraph-fill.power {
-  background: linear-gradient(90deg, var(--cf-alert), var(--cf-alert));
+  background: linear-gradient(90deg, #f59e0b, #d97706);
 }
 
 .nx-bargraph-labels {
@@ -630,7 +672,7 @@
   justify-content: space-between;
   font-size: 9px;
   font-weight: 600;
-  color: var(--cf-muted);
+  color: #94a3b8;
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
@@ -651,15 +693,15 @@
 }
 
 .nx-erc-status-bar.safe {
-  background: var(--cf-signal);
+  background: #10b981;
 }
 
 .nx-erc-status-bar.warning {
-  background: var(--cf-alert);
+  background: #f59e0b;
 }
 
 .nx-erc-status-bar.error {
-  background: var(--cf-ember);
+  background: #ef4444;
 }
 
 .nx-violation-target-btn {
@@ -669,7 +711,7 @@
   padding: 3px 8px;
   border-radius: 6px;
   background: rgba(37, 99, 235, 0.08);
-  color: var(--cf-ember);
+  color: #1d4ed8;
   font-weight: 600;
   font-size: 11px;
   border: 1px solid rgba(37, 99, 235, 0.2);
@@ -679,9 +721,9 @@
 }
 
 .nx-violation-target-btn:hover {
-  background: var(--cf-ember);
-  color: var(--cf-white);
-  border-color: var(--cf-ember);
+  background: #2563eb;
+  color: #ffffff;
+  border-color: #2563eb;
   transform: translateY(-1px);
 }
 
@@ -691,7 +733,7 @@
 
 .nx-violation-net-pill {
   font-size: 11px;
-  color: var(--cf-text-muted);
+  color: #64748b;
   background: rgba(100, 116, 139, 0.08);
   padding: 2px 6px;
   border-radius: 4px;
@@ -699,7 +741,7 @@
 
 .nx-metric-widget-sub {
   font-size: 11px;
-  color: var(--cf-muted);
+  color: #94a3b8;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -710,15 +752,15 @@
 }
 
 .nx-widget-erc.safe .nx-erc-clean-text {
-  color: var(--cf-signal);
+  color: #10b981;
 }
 
 .nx-widget-erc.warning .nx-erc-issue-count {
-  color: var(--cf-alert);
+  color: #d97706;
 }
 
 .nx-widget-erc.error .nx-erc-issue-count {
-  color: var(--cf-danger);
+  color: #dc2626;
 }
 
 .nx-telemetry-details {
@@ -742,9 +784,9 @@
 }
 
 .nx-telemetry-alert.error {
-  background: var(--cf-danger-bg);
-  border: 1px solid var(--cf-danger-bg-hover);
-  color: var(--cf-danger-hover);
+  background: #fef2f2;
+  border: 1px solid #fee2e2;
+  color: #991b1b;
 }
 
 .nx-violations-list {
@@ -763,13 +805,13 @@
 }
 
 .nx-violation-card.error {
-  background: var(--cf-danger-bg);
-  border: 1px solid var(--cf-danger-bg-hover);
+  background: #fef2f2;
+  border: 1px solid #fee2e2;
 }
 
 .nx-violation-card.warning {
-  background: rgba(255, 176, 32, 0.14);
-  border: 1px solid rgba(255, 176, 32, 0.16);
+  background: #fffbeb;
+  border: 1px solid #fef3c7;
 }
 
 .nx-violation-rule-badge {
@@ -777,15 +819,15 @@
   border-radius: 9999px;
   font-size: 11px;
   font-weight: 700;
-  color: var(--cf-white);
+  color: #ffffff;
 }
 
 .nx-violation-card.error .nx-violation-rule-badge {
-  background: var(--cf-ember);
+  background: #ef4444;
 }
 
 .nx-violation-card.warning .nx-violation-rule-badge {
-  background: var(--cf-alert);
+  background: #f59e0b;
 }
 
 .nx-violation-body {
@@ -798,14 +840,14 @@
 
 .nx-violation-msg {
   font-weight: 500;
-  color: var(--cf-surface);
+  color: #1e293b;
 }
 
 .nx-violation-meta {
   display: flex;
   gap: 8px;
   font-size: 11px;
-  color: var(--cf-text-muted);
+  color: #64748b;
   flex-shrink: 0;
 }
 
@@ -814,15 +856,15 @@
   align-items: center;
   gap: 8px;
   padding: 10px 14px;
-  background: rgba(61, 220, 151, 0.12);
-  border: 1px solid rgba(61, 220, 151, 0.35);
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
   border-radius: 10px;
-  color: var(--cf-signal);
+  color: #166534;
   font-size: 12px;
   font-weight: 500;
 }
 
-
+/* 9. Catálogo de Componentes Flotante (Apple HIG & WashOS Squircle Card Style) */
 .nx-palette-list {
   display: flex;
   flex-direction: column;
@@ -832,7 +874,105 @@
   flex: 1;
 }
 
+.nx-piece-card {
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 16px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow:
+    1px 2px 5px rgba(15, 23, 42, 0.02),
+    2px 8px 20px -2px rgba(15, 23, 42, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  transition:
+    transform 0.15s cubic-bezier(0.2, 0, 0, 1),
+    box-shadow 0.15s ease,
+    border-color 0.15s ease;
+}
 
+.nx-piece-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(26, 98, 255, 0.25);
+  box-shadow:
+    2px 4px 8px rgba(15, 23, 42, 0.03),
+    3px 12px 24px -3px rgba(15, 23, 42, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.nx-piece-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.nx-piece-thumb {
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: #f8fafc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(0, 0, 0, 0.04);
+}
+
+.nx-piece-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.nx-piece-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nx-piece-desc {
+  font-size: 11px;
+  color: #64748b;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.nx-piece-add {
+  align-self: flex-start;
+  font-size: 12px;
+  padding: 6px 16px;
+  border-radius: 9999px;
+  background: #1a62ff;
+  color: #ffffff !important;
+  border: 1px solid #1a62ff;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(26, 98, 255, 0.22);
+  cursor: pointer;
+  transition:
+    transform 120ms cubic-bezier(0.2, 0, 0, 1),
+    background-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.nx-piece-add:hover {
+  background: #1453d8;
+  border-color: #1453d8;
+  box-shadow: 0 4px 14px rgba(26, 98, 255, 0.32);
+}
+
+.nx-piece-add:active {
+  transform: scale(0.97);
+}
+
+/* 10. Overlay Interactivo de Cableado y Asistente HUD de Conexión */
 .nx-wiring-hud-container {
   position: absolute;
   top: 20px;
@@ -868,7 +1008,7 @@
 }
 
 .nx-wiring-hud-card.target-locked {
-  border-color: var(--cf-signal);
+  border-color: #10b981;
   box-shadow:
     0 12px 36px -4px rgba(16, 185, 129, 0.22),
     inset 0 1px 0 rgba(255, 255, 255, 0.95);
@@ -889,18 +1029,18 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--cf-signal);
-  background: rgba(61, 220, 151, 0.12);
+  color: #166534;
+  background: #f0fdf4;
   padding: 3px 10px;
   border-radius: 9999px;
-  border: 1px solid rgba(61, 220, 151, 0.35);
+  border: 1px solid #bbf7d0;
 }
 
 .nx-wiring-pulse-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--cf-signal);
+  background: #10b981;
   box-shadow: 0 0 0 rgba(16, 185, 129, 0.7);
   animation: nx-pulse-glow 1.4s infinite;
 }
@@ -918,12 +1058,12 @@
 }
 
 .nx-wiring-hud-cancel-btn {
-  background: var(--cf-pearl);
+  background: #f1f5f9;
   border: 1px solid rgba(0, 0, 0, 0.06);
   border-radius: 9999px;
   font-size: 11px;
   font-weight: 600;
-  color: var(--cf-text-secondary);
+  color: #475569;
   padding: 4px 12px;
   cursor: pointer;
   transition:
@@ -933,9 +1073,9 @@
 }
 
 .nx-wiring-hud-cancel-btn:hover {
-  background: var(--cf-danger-bg-hover);
-  color: var(--cf-danger);
-  border-color: var(--cf-danger-border-hover);
+  background: #fee2e2;
+  color: #dc2626;
+  border-color: #fca5a5;
 }
 
 .nx-wiring-hud-steps {
@@ -943,7 +1083,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  background: var(--cf-surface-alt);
+  background: #f8fafc;
   border: 1px solid rgba(0, 0, 0, 0.04);
   border-radius: 12px;
   padding: 8px 12px;
@@ -961,36 +1101,36 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--cf-text-muted);
+  color: #64748b;
 }
 
 .nx-wiring-step-val {
   font-size: 13px;
   font-weight: 700;
-  color: var(--cf-bg);
+  color: #0f172a;
   display: flex;
   align-items: center;
   gap: 4px;
 }
 
 .nx-wiring-pin-tag {
-  color: var(--cf-ember);
+  color: #1a62ff;
   font-family: monospace;
 }
 
 .nx-wiring-step-val.highlighted {
-  color: var(--cf-signal);
+  color: #059669;
 }
 
 .nx-wiring-step-placeholder {
   font-size: 12px;
   font-weight: 500;
-  color: var(--cf-muted);
+  color: #94a3b8;
   font-style: italic;
 }
 
 .nx-wiring-step-arrow {
-  color: var(--cf-muted);
+  color: #94a3b8;
   display: flex;
   align-items: center;
   flex-shrink: 0;
@@ -998,7 +1138,7 @@
 
 .nx-wiring-hud-hint {
   font-size: 11px;
-  color: var(--cf-text-secondary);
+  color: #475569;
   line-height: 1.4;
 }
 
@@ -1015,7 +1155,7 @@
   border: 1px solid rgba(0, 0, 0, 0.08);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
   font-size: 12px;
-  color: var(--cf-surface);
+  color: #1e293b;
   transition: transform 0.15s ease;
 }
 
@@ -1023,8 +1163,8 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--cf-copper);
-  box-shadow: 0 0 6px var(--cf-copper);
+  background: #38bdf8;
+  box-shadow: 0 0 6px #38bdf8;
 }
 
 .nx-wiring-alert-card {
@@ -1032,11 +1172,11 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  background: var(--cf-danger-bg);
-  border: 1px solid var(--cf-danger-border);
+  background: #fef2f2;
+  border: 1px solid #fecaca;
   border-radius: 14px;
   padding: 10px 16px;
-  color: var(--cf-danger-hover);
+  color: #991b1b;
   font-size: 12px;
   font-weight: 500;
   box-shadow: 0 6px 20px rgba(220, 38, 38, 0.12);
@@ -1058,7 +1198,9 @@
   }
 }
 
-
+/* --------------------------------------------------------------------------
+   11. ACTUATOR & SENSOR PHYSICAL CONTROL HUD (Fase T-8)
+   -------------------------------------------------------------------------- */
 .nx-actuator-hud-container {
   position: absolute;
   bottom: 24px;
@@ -1118,7 +1260,7 @@
   font-weight: 700;
   padding: 3px 8px;
   border-radius: 6px;
-  background: var(--cf-bg);
+  background: #0f172a;
   color: #fff;
   letter-spacing: 0.04em;
 }
@@ -1126,14 +1268,14 @@
 .nx-actuator-chip-title {
   font-size: 13px;
   font-weight: 600;
-  color: var(--cf-surface);
+  color: #1e293b;
   text-transform: capitalize;
 }
 
 .nx-actuator-close-btn {
   background: transparent;
   border: none;
-  color: var(--cf-muted);
+  color: #94a3b8;
   font-size: 14px;
   padding: 4px 8px;
   border-radius: 6px;
@@ -1143,7 +1285,7 @@
 
 .nx-actuator-close-btn:hover {
   background: rgba(241, 245, 249, 0.8);
-  color: var(--cf-bg);
+  color: #0f172a;
 }
 
 .nx-actuator-body {
@@ -1161,7 +1303,7 @@
 .nx-actuator-label {
   font-size: 12px;
   font-weight: 600;
-  color: var(--cf-text-secondary);
+  color: #475569;
 }
 
 .nx-actuator-val-pill {
@@ -1170,8 +1312,8 @@
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 6px;
-  background: var(--cf-pearl);
-  color: var(--cf-bg);
+  background: #f1f5f9;
+  color: #0f172a;
   font-feature-settings: 'tnum', 'zero';
 }
 
@@ -1179,7 +1321,7 @@
   width: 100%;
   height: 6px;
   border-radius: 3px;
-  background: var(--cf-grid);
+  background: #e2e8f0;
   outline: none;
   cursor: pointer;
   appearance: none;
@@ -1192,7 +1334,7 @@
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: var(--cf-copper);
+  background: #0ea5e9;
   border: 2px solid #fff;
   box-shadow: 0 2px 6px rgba(14, 165, 233, 0.4);
   cursor: grab;
@@ -1214,26 +1356,26 @@
   padding: 5px 8px;
   font-size: 11px;
   font-weight: 600;
-  background: var(--cf-surface-alt);
-  border: 1px solid var(--cf-grid);
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
   border-radius: 8px;
-  color: var(--cf-text-secondary);
+  color: #475569;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .nx-actuator-btn-preset:hover {
-  background: var(--cf-pearl);
-  border-color: var(--cf-grid);
-  color: var(--cf-bg);
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #0f172a;
 }
 
 .nx-actuator-metrics-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
-  background: var(--cf-surface-alt);
-  border: 1px solid var(--cf-grid);
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
   border-radius: 10px;
   padding: 8px 12px;
 }
@@ -1248,8 +1390,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: var(--cf-surface-alt);
-  border: 1px solid var(--cf-grid);
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
   border-radius: 10px;
   padding: 8px 12px;
 }
@@ -1257,7 +1399,7 @@
 .nx-actuator-metric-k {
   font-size: 10px;
   font-weight: 600;
-  color: var(--cf-text-muted);
+  color: #64748b;
   text-transform: uppercase;
 }
 
@@ -1265,7 +1407,7 @@
   font-family: var(--font-mono, monospace);
   font-size: 12px;
   font-weight: 700;
-  color: var(--cf-bg);
+  color: #0f172a;
   font-feature-settings: 'tnum', 'zero';
 }
 
@@ -1280,20 +1422,20 @@
   align-items: center;
   gap: 12px;
   padding: 10px 20px;
-  background: var(--cf-pearl);
-  border: 1px solid var(--cf-grid);
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
   border-radius: 30px;
   font-size: 13px;
   font-weight: 600;
-  color: var(--cf-text-secondary);
+  color: #475569;
   cursor: pointer;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
 }
 
 .nx-actuator-toggle-btn--active {
-  background: var(--cf-signal);
-  border-color: var(--cf-signal);
+  background: #10b981;
+  border-color: #059669;
   color: #fff;
   box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
 }
@@ -1302,7 +1444,7 @@
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: var(--cf-muted);
+  background: #94a3b8;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -1313,7 +1455,7 @@
 
 .nx-actuator-hint {
   font-size: 11px;
-  color: var(--cf-text-muted);
+  color: #64748b;
   text-align: center;
   margin: 0;
   margin-top: 2px;

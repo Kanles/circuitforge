@@ -17,12 +17,12 @@
   max-height: calc(100dvh - 88px);
   display: flex;
   flex-direction: column;
-  background: var(--cf-surface-raised);
+  background: #ffffff;
   border: 1px solid var(--cf-hairline-strong);
   border-radius: 14px;
   box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22);
   overflow: hidden;
-  animation: cf-erc-slide-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: cf-erc-slide-in 180ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 @keyframes cf-erc-fade-in {
@@ -49,8 +49,8 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 10px;
-  padding: 14px 16px 10px;
+  gap: 12px;
+  padding: 16px 18px 12px;
   border-bottom: 1px solid var(--cf-hairline);
 }
 
@@ -94,15 +94,15 @@
 }
 
 .cf-erc-stat.is-error {
-  background: var(--cf-danger-bg);
-  border: 1px solid var(--cf-danger-border);
-  color: var(--cf-danger);
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
 }
 
 .cf-erc-stat.is-warn {
-  background: rgba(255, 176, 32, 0.14);
-  border: 1px solid rgba(255, 176, 32, 0.35);
-  color: var(--cf-alert);
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #b45309;
 }
 
 .cf-erc-filters {
@@ -116,7 +116,7 @@
   padding: 3px 10px;
   border-radius: 6px;
   border: 1px solid var(--cf-hairline-strong);
-  background: var(--cf-surface-raised);
+  background: #ffffff;
   color: var(--cf-text-secondary);
   font-size: 11px;
   font-weight: 600;
@@ -126,7 +126,7 @@
 .cf-erc-filter.is-active {
   background: var(--cf-accent);
   border-color: var(--cf-accent);
-  color: var(--cf-on-ember);
+  color: #ffffff;
 }
 
 .cf-erc-body {
@@ -142,9 +142,9 @@
   gap: 12px;
   padding: 14px 16px;
   border-radius: 10px;
-  background: rgba(61, 220, 151, 0.12);
-  border: 1px solid rgba(61, 220, 151, 0.35);
-  color: var(--cf-signal);
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #166534;
   font-size: 13px;
 }
 
@@ -186,15 +186,15 @@
   padding: 12px 14px;
   border-radius: 10px;
   border: 1px solid var(--cf-hairline-strong);
-  background: var(--cf-surface-raised);
+  background: #ffffff;
 }
 
 .cf-erc-card.is-error {
-  border-left: 3px solid var(--cf-danger);
+  border-left: 3px solid #dc2626;
 }
 
 .cf-erc-card.is-warning {
-  border-left: 3px solid var(--cf-alert);
+  border-left: 3px solid #d97706;
 }
 
 .cf-erc-card.is-selected {
@@ -221,13 +221,13 @@
 }
 
 .cf-erc-rule-badge.is-error {
-  background: var(--cf-danger-bg-hover);
-  color: var(--cf-danger);
+  background: #fee2e2;
+  color: #b91c1c;
 }
 
 .cf-erc-rule-badge.is-warning {
-  background: rgba(255, 176, 32, 0.16);
-  color: var(--cf-alert);
+  background: #fef3c7;
+  color: #b45309;
 }
 
 .cf-erc-rule-title {

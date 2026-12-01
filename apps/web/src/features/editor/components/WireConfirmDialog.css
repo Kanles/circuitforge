@@ -13,12 +13,12 @@
 
 .cf-wire-dialog {
   width: min(440px, 100%);
-  background: var(--cf-surface-raised);
-  border: 1px solid var(--cf-hairline-strong);
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.14);
   border-radius: 12px;
   padding: 20px 22px;
-  box-shadow: var(--cf-shadow-elevated);
-  color: var(--cf-text-strong);
+  box-shadow: 0 20px 44px rgba(15, 23, 42, 0.22);
+  color: #0f172a;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -37,8 +37,8 @@
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  background: var(--cf-danger-bg);
-  color: var(--cf-danger);
+  background: #fef2f2;
+  color: #b91c1c;
   flex-shrink: 0;
 }
 
@@ -46,13 +46,13 @@
   margin: 0;
   font-size: 16px;
   font-weight: 700;
-  color: var(--cf-text-strong);
+  color: #0b1220;
 }
 
 .cf-wire-dialog__lead {
   margin: 0;
   font-size: 13px;
-  color: var(--cf-text-secondary);
+  color: #334155;
   line-height: 1.45;
 }
 
@@ -60,8 +60,8 @@
   margin: 0;
   padding: 12px 14px;
   border-radius: 8px;
-  background: var(--cf-surface-alt);
-  border: 1px solid var(--cf-hairline);
+  background: #f8fafc;
+  border: 1px solid rgba(15, 23, 42, 0.08);
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px 14px;
@@ -79,7 +79,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--cf-text-muted);
+  color: #64748b;
 }
 
 .cf-wire-dialog__details dd {
@@ -87,7 +87,7 @@
   font-family: var(--cf-font-mono, monospace);
   font-size: 12px;
   font-weight: 600;
-  color: var(--cf-text-strong);
+  color: #0f172a;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -96,7 +96,7 @@
 .cf-wire-dialog__impact {
   margin: 0;
   font-size: 12px;
-  color: var(--cf-text-secondary);
+  color: #475569;
   line-height: 1.45;
 }
 
@@ -108,13 +108,13 @@
 }
 
 .cf-wire-dialog__confirm {
-  background: var(--cf-danger) !important;
-  border-color: var(--cf-danger) !important;
-  color: var(--cf-white) !important;
+  background: #b91c1c !important;
+  border-color: #b91c1c !important;
+  color: #ffffff !important;
   font-weight: 600;
 }
 
 .cf-wire-dialog__confirm:hover:not(:disabled) {
-  background: var(--cf-danger-hover) !important;
-  border-color: var(--cf-danger-hover) !important;
+  background: #991b1b !important;
+  border-color: #991b1b !important;
 }

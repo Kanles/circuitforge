@@ -853,7 +853,7 @@ export function EditorPage() {
                     background: 'rgba(255, 255, 255, 0.92)',
                     backdropFilter: 'blur(20px)',
                     WebkitBackdropFilter: 'blur(20px)',
-                    color: 'var(--cf-text-strong)',
+                    color: '#0f172a',
                     border: '1px solid rgba(0, 0, 0, 0.06)',
                     boxShadow: '0 2px 8px rgba(0, 0, 0, 0.04)',
                   }}

@@ -1,65 +1,57 @@
 /**
- * CircuitForge — Fuente única de verdad visual (Tokens E1/E2/E3).
- * Ningún hex, fuente o duración debe hardcodearse fuera de este archivo.
+ * CircuitForge — Tokens del sistema visual (Estilo Apple iOS / Clean Human Interface).
+ *
+ * Basado en las guías de diseño de Apple y el diseño de referencia adjunto:
+ * - Superficies blancas elevadas sobre lienzo neutro y suave (#f5f6f9).
+ * - Acento Apple System Blue (#1a62ff) en botones píldora principales.
+ * - Tipografía con tinta slate (#0f172a) de alto contraste y legibilidad.
+ * - Píldoras de estado multicolor (azul, esmeralda, ámbar).
+ * - Cero colores neón, cero degradados espaciales genéricos, cero estelas.
  */
 
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
 
 :root {
-  /* ── Paleta base oscura (Laboratorio / Portada / Login) ───────────────── */
-  --cf-bg: #0b0f14;
-  --cf-surface: #131a22;
-  --cf-line: #22303c;
-  --cf-ember: #ff6b35;
-  --cf-ember-hover: #e85a27;
-  --cf-ember-dark: #7c2d12;
-  --cf-copper: #e8a87c;
-  --cf-signal: #3ddc97;
-  --cf-alert: #ffb020;
-  --cf-text: #e6edf3;
-  --cf-muted: #8b98a5;
-  --cf-on-ember: #0b0f14;
-  --cf-white: #ffffff;
-
-  /* Variantes translúcidas derivadas de tokens base */
-  --cf-ember-soft: rgba(255, 107, 53, 0.14);
-  --cf-copper-soft: rgba(232, 168, 124, 0.14);
-  --cf-signal-soft: rgba(61, 220, 151, 0.14);
-  --cf-alert-soft: rgba(255, 176, 32, 0.14);
-  --cf-surface-blur: rgba(19, 26, 34, 0.86);
-  --cf-bg-blur: rgba(11, 15, 20, 0.88);
-  --cf-scrim: rgba(11, 15, 20, 0.72);
-
-  /* Compatibilidad con mesa CAD clara y alias existentes */
-  --cf-bg-raised: #1a232e;
+  /* ── Superficies (Precision Engineering Workbench) ─────────────────────── */
+  --cf-bg: #eef1f5;
+  --cf-bg-raised: #e6eaf0;
+  --cf-surface: #ffffff;
   --cf-surface-alt: #f4f6fa;
   --cf-surface-raised: #ffffff;
   --cf-paper: #ffffff;
   --cf-pearl: #eef1f5;
+
+  /* Líneas sutiles de la retícula del lienzo */
   --cf-grid: #dfe5ee;
   --cf-grid-strong: #c5cedb;
+
+  /* ── Tipografía (Slate High-Contrast Ink) ──────────────────────────────── */
+  --cf-text: #1e293b;
   --cf-text-strong: #0b1220;
   --cf-text-secondary: #475569;
   --cf-text-muted: #64748b;
-  --cf-accent: var(--cf-ember);
-  --cf-accent-hover: var(--cf-ember-hover);
-  --cf-on-accent: var(--cf-on-ember);
-  --cf-accent-subtle: var(--cf-ember-soft);
-  --cf-accent-warm: var(--cf-copper);
-  --cf-signal-alt: var(--cf-signal);
-  --cf-success: var(--cf-signal);
-  --cf-warning: var(--cf-alert);
-  --cf-error: var(--cf-ember);
+
+  /* ── Acentos (Cobalt Engineering & Copper Hardware) ───────────────────── */
+  --cf-accent: #1a56db;
+  --cf-accent-hover: #1444b5;
+  --cf-on-accent: #ffffff;
+  --cf-accent-subtle: #eff4ff;
+  --cf-accent-warm: #d97706;
+
+  /* ── Indicadores y Señal ─────────────────────────────────────────────── */
+  --cf-signal: #0ea5e9;
+  --cf-success: #10b981;
+  --cf-warning: #f59e0b;
+  --cf-error: #ef4444;
   --cf-danger: #b91c1c;
   --cf-danger-hover: #991b1b;
   --cf-danger-bg: #fef2f2;
   --cf-danger-bg-hover: #fee2e2;
   --cf-danger-border: #fecaca;
   --cf-danger-border-hover: #fca5a5;
-  --accent: var(--cf-ember);
 
-  /* Paleta de cables en 3D */
+  /* ── Paleta de cables (Trazado de ingeniería limpio y legible) ────────── */
   --cf-wire-1: #ef4444;
   --cf-wire-2: #f59e0b;
   --cf-wire-3: #10b981;
@@ -69,31 +61,31 @@
   --cf-wire-7: #3b82f6;
   --cf-wire-8: #f97316;
 
-  /* Superficies y bordes heredados */
+  /* ── Translucidez y Materiales de Grado de Laboratorio (Frosted Glass) ── */
   --cf-glass-blur: 24px;
   --cf-glass-blur-nav: 24px;
   --cf-glass-sat: 180%;
   --cf-hairline: rgba(15, 23, 42, 0.09);
   --cf-hairline-strong: rgba(15, 23, 42, 0.16);
-  --cf-fill: rgba(255, 255, 255, 0.9);
+  --cf-fill: rgba(255, 255, 255, 0.90);
   --cf-fill-deep: rgba(255, 255, 255, 0.96);
+  --cf-scrim: rgba(15, 23, 42, 0.35);
   --cf-fill-dim: rgba(241, 245, 249, 0.7);
   --cf-fill-strong: #ffffff;
   --cf-border-hairline: 1px solid var(--cf-hairline);
   --cf-border-panel: 1px solid var(--cf-hairline);
-  --cf-border-focus: 2px solid var(--cf-ember);
+  --cf-border-focus: 2px solid var(--cf-accent);
 
-  /* Sombras */
-  --cf-shadow-card: 1px 2px 5px rgba(11, 15, 20, 0.12), 3px 8px 24px -2px rgba(11, 15, 20, 0.24);
-  --cf-shadow-elevated: 2px 4px 10px rgba(11, 15, 20, 0.16), 5px 16px 36px -4px rgba(11, 15, 20, 0.34);
-  --cf-shadow-pill: 0 4px 14px rgba(255, 107, 53, 0.28);
-  --cf-shadow-dock: 1px 3px 8px rgba(11, 15, 20, 0.12), 4px 14px 32px -4px rgba(11, 15, 20, 0.24);
-  --cf-shadow-tray: 2px 4px 12px rgba(11, 15, 20, 0.14), 6px 20px 48px -6px rgba(11, 15, 20, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  /* ── Sombras Físicas Trigonométricas (Alineadas con Key Light Three.js [-3.5, 11, 4.2]: X_off = 0.32 * Y_off) ── */
+  --cf-shadow-card: 1px 2px 5px rgba(15, 23, 42, 0.03), 3px 8px 24px -2px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --cf-shadow-elevated: 2px 4px 10px rgba(15, 23, 42, 0.04), 5px 16px 36px -4px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --cf-shadow-pill: 0 4px 14px rgba(26, 98, 255, 0.22);
+  --cf-shadow-dock: 1px 3px 8px rgba(15, 23, 42, 0.03), 4px 14px 32px -4px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --cf-shadow-tray: 2px 4px 12px rgba(15, 23, 42, 0.03), 6px 20px 48px -6px rgba(15, 23, 42, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.95);
 
-  /* ── Tipografía (3 roles) ─────────────────────────────────────────────── */
-  --cf-font-display: "Space Grotesk", system-ui, -apple-system, sans-serif;
-  --cf-font-ui: "Inter", system-ui, -apple-system, sans-serif;
-  --cf-font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  /* ── Tipografía (Sistema iOS) ─────────────────────────────────────────── */
+  --cf-font-ui: "Manrope", system-ui, -apple-system, sans-serif;
+  --cf-font-mono: ui-monospace, "SF Mono", Menlo, monospace;
 
   --cf-text-2xs: 0.6875rem;
   --cf-text-xs: 0.75rem;
@@ -106,17 +98,9 @@
   --cf-leading-tight: 1.15;
   --cf-leading-snug: 1.4;
   --cf-leading-base: 1.55;
+
   --cf-tracking-tight: -0.025em;
   --cf-tracking-wide: 0.04em;
-
-  /* ── Radios (4 / 8 / 14 + cóncavo auth 48px) ─────────────────────────── */
-  --cf-radius-xs: 4px;
-  --cf-radius-sm: 8px;
-  --cf-radius-md: 14px;
-  --cf-radius-lg: 14px;
-  --cf-radius-xl: 14px;
-  --cf-radius-full: 9999px;
-  --cf-auth-radius: 48px;
 
   /* ── Espaciado (base 4px) ─────────────────────────────────────────────── */
   --cf-space-1: 0.25rem;
@@ -126,51 +110,26 @@
   --cf-space-5: 1.25rem;
   --cf-space-6: 1.5rem;
   --cf-space-8: 2rem;
+  --cf-space-12: 3rem;
+  --cf-space-16: 4rem;
 
-  /* ── Motion medido y unificado ────────────────────────────────────────── */
-  --cf-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --cf-ease-inout: ease-in-out;
-  --cf-ease-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --cf-ease-pop: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* ── Radios Apple (Píldoras y Tarjetas amplias) ────────────────────────── */
+  --cf-radius-sm: 8px;
+  --cf-radius-md: 14px;
+  --cf-radius-lg: 20px;
+  --cf-radius-xl: 24px;
+  --cf-radius-full: 9999px;
+
+  /* ── Movimiento Físico (Springs & Curvas Human Interface) ─────────────── */
+  --cf-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --cf-ease-inout: cubic-bezier(0.65, 0, 0.35, 1);
+  --cf-ease-soft: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --cf-ease-pop: cubic-bezier(0.175, 0.885, 0.32, 1.15);
 
   --cf-dur-instant: 100ms;
-  --cf-dur-hover: 120ms;
-  --cf-dur-fast: 120ms;
-  --cf-dur-shake: 250ms;
-  --cf-dur-enter: 260ms;
-  --cf-dur-base: 260ms;
-  --cf-dur-slow: 400ms;
-  --cf-dur-callout: 550ms;
-
-  /* Tokens medidos E3 (Login cortina: ciclo 1800ms) */
-  --cf-auth-curtain: 600ms;
-  --cf-auth-delay: 1200ms;
-  --cf-auth-fade: 600ms;
-  --cf-auth-cycle: 1800ms;
-
-  /* Tokens medidos E2 (Carrusel inmersivo) */
-  --cf-carousel-slide: 1200ms;
-  --cf-carousel-tilt: 15deg;
-  --cf-title-wipe: 600ms;
-  --cf-bg-shift: 800ms;
-  --cf-thumb-pill: 300ms;
-  --cf-card-fade: 400ms;
-  --cf-autoplay: 2800ms;
-  --cf-scene-fade: 1000ms;
-}
-
-:focus-visible {
-  outline: 2px solid var(--cf-ember);
-  outline-offset: 2px;
-}
-
-[data-reduced-motion="true"] *,
-[data-reduced-motion="true"] *::before,
-[data-reduced-motion="true"] *::after {
-  animation-duration: 0.01ms !important;
-  animation-iteration-count: 1 !important;
-  transition-duration: 0.01ms !important;
-  scroll-behavior: auto !important;
+  --cf-dur-fast: 160ms;
+  --cf-dur-base: 240ms;
+  --cf-dur-slow: 360ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
