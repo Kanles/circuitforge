@@ -1,10 +1,55 @@
 import { fileURLToPath } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
+import { handleAuthApiRequest } from './server/authCore'
+
+function localAuthApiPlugin(): Plugin {
+  const attach = (middlewares: {
+    use: (
+      fn: (
+        req: import('node:http').IncomingMessage,
+        res: import('node:http').ServerResponse,
+        next: () => void,
+      ) => void,
+    ) => void
+  }) => {
+    middlewares.use((req, res, next) => {
+      if (!req.url?.startsWith('/api/auth/')) {
+        next()
+        return
+      }
+      const chunks: Buffer[] = []
+      req.on('data', (chunk: Buffer) => chunks.push(chunk))
+      req.on('end', () => {
+        const result = handleAuthApiRequest(
+          req.method ?? 'GET',
+          req.url ?? '/api/auth/session',
+          Buffer.concat(chunks).toString('utf8'),
+          req.headers.cookie,
+        )
+        res.statusCode = result.status
+        for (const [k, v] of Object.entries(result.headers)) {
+          res.setHeader(k, v)
+        }
+        res.end(result.body)
+      })
+    })
+  }
+
+  return {
+    name: 'circuitforge-local-auth-api',
+    configureServer(server) {
+      attach(server.middlewares)
+    },
+    configurePreviewServer(server) {
+      attach(server.middlewares)
+    },
+  }
+}
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), localAuthApiPlugin()],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

@@ -3,10 +3,14 @@ import { createBrowserRouter, Link } from 'react-router-dom'
 import { LandingPage } from '@/routes/landing/LandingPage'
 import { NotFoundPage } from '@/routes/not-found/NotFoundPage'
 import { AppShell } from './AppShell'
+import { AuthGuard } from './AuthGuard'
 
 // Routes and the Three engine are separate progressive imports; neither blocks the shell.
 const EditorPage = lazy(() =>
   import('@/routes/editor/EditorPage').then((m) => ({ default: m.EditorPage })),
+)
+const LoginPage = lazy(() =>
+  import('@/routes/login/LoginPage').then((m) => ({ default: m.LoginPage })),
 )
 const LibraryPage = lazy(() =>
   import('@/routes/library/LibraryPage').then((m) => ({ default: m.LibraryPage })),
@@ -60,12 +64,43 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <LandingPage />, errorElement: <RouteError /> },
       {
-        path: 'editor',
+        path: 'login',
         errorElement: <RouteError />,
         element: (
           <Suspense fallback={<RouteFallback />}>
-            <EditorPage />
+            <LoginPage />
           </Suspense>
+        ),
+      },
+      {
+        path: 'registro',
+        errorElement: <RouteError />,
+        element: (
+          <Suspense fallback={<RouteFallback />}>
+            <LoginPage />
+          </Suspense>
+        ),
+      },
+      {
+        path: 'editor',
+        errorElement: <RouteError />,
+        element: (
+          <AuthGuard>
+            <Suspense fallback={<RouteFallback />}>
+              <EditorPage />
+            </Suspense>
+          </AuthGuard>
+        ),
+      },
+      {
+        path: 'lab/*',
+        errorElement: <RouteError />,
+        element: (
+          <AuthGuard>
+            <Suspense fallback={<RouteFallback />}>
+              <EditorPage />
+            </Suspense>
+          </AuthGuard>
         ),
       },
       {
@@ -81,9 +116,11 @@ export const router = createBrowserRouter([
         path: 'proyectos',
         errorElement: <RouteError />,
         element: (
-          <Suspense fallback={<RouteFallback />}>
-            <ProjectsPage />
-          </Suspense>
+          <AuthGuard>
+            <Suspense fallback={<RouteFallback />}>
+              <ProjectsPage />
+            </Suspense>
+          </AuthGuard>
         ),
       },
       {

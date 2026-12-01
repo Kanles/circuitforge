@@ -1,0 +1,97 @@
+================================================================================
+CIRCUITFORGE — BRANDING PROMPTS FOR GOOGLE FLOW (8 SELF-CONTAINED PROMPTS)
+================================================================================
+Palette (from branding/tokens/tokens.json):
+- Deep Navy Base: #0F172A
+- Elevated Slate Surface: #1E293B
+- Structural Line: #334155
+- Live Circuit Cyan: #22D3EE
+- Energy / Primary CTA Amber: #F59E0B
+- Auth / IoT Violet: #8B5CF6
+- Light Text / Crisp Highlight: #E2E8F0
+- Success Emerald: #27A689
+
+Note: https://mcp.higgsfield.ai/mcp returned HTTP/1.1 401 Unauthorized (OAuth
+Bearer required) and is not connected in this session, so these prompts are
+crafted directly from REF-01, REF-02, REF-03, learn-esp32.vercel.app, and
+tokens.json without inventing Higgsfield-specific parameters or credit costs.
+================================================================================
+
+[PROMPT 1 — BRAND LOGO ICON (PRECISION PLAYGROUND MARK)]
+Asset: App icon & favicon emblem
+Aspect Ratio: 1:1
+Reference to attach: None (or REF-02-1092263715899564173.jpg for geometric precision weight)
+Prompt:
+Minimalist geometric vector app icon for an educational 3D electronics lab, centered isometric circuit node and stylized breadboard trace forming an abstract "CF" monogram, clean rounded-square badge on deep navy #0F172A background with subtle #334155 inner border, glowing live-circuit cyan #22D3EE path meeting a warm amber #F59E0B energy node, crisp flat-plus-subtle-glass vector finish, balanced negative space, studio-grade SaaS & hardware tool aesthetic, high contrast, ultra-clean edges.
+Constraints: no text, no letters, no watermark, no cyberpunk clichés, no neon grid clutter, no photorealistic metal scratches.
+
+--------------------------------------------------------------------------------
+
+[PROMPT 2 — WORDMARK & LOCKUP BANNER]
+Asset: Horizontal brand lockup background & header showcase
+Aspect Ratio: 16:9
+Reference to attach: Prompt 1 output (for icon consistency)
+Prompt:
+Clean modern product branding presentation board on a matte deep navy #0F172A canvas with a subtle #1E293B card surface and #334155 hairline grid, showcasing a minimalist geometric circuit-node emblem in #22D3EE cyan and #F59E0B amber paired with clean geometric sans-serif typography space on the right, precision engineering workbench mood, soft diffused studio lighting, crisp vector clarity, beginner-friendly approachable tech aesthetic.
+Constraints: no random gibberish text, no complex background illustrations, no cyberpunk clichés, no lens flares.
+
+--------------------------------------------------------------------------------
+
+[PROMPT 3 — LANDING PAGE 3D HERO VISUAL]
+Asset: Interactive hero centerpiece illustration / 3D render
+Aspect Ratio: 16:9
+Reference to attach: learn-esp32-desktop.png (for clean isometric hardware clarity) + REF-03-1087197166329661532.jpg (for friendly composition)
+Prompt:
+Clean isometric 3D studio render of a beginner-friendly electronics breadboard and microcontroller dev board resting on a precision dark navy #0F172A workbench with a subtle #334155 dot-matrix grid, featuring a glowing cyan #22D3EE LED, neat colored jumper wires (#22D3EE cyan, #F59E0B amber, #27A689 emerald), a tactile resistor and rotary potentiometer, soft rim lighting in cyan #22D3EE and warm amber #F59E0B, shallow depth of field, approachable educational hardware aesthetic, generous clean space on the left for headline and CTA.
+Constraints: no text, no floating unreadable labels, no messy tangled wires, no cyberpunk clichés, no dark grungy textures.
+
+--------------------------------------------------------------------------------
+
+[PROMPT 4 — LOGIN & SIGNUP SPLIT-CARD BACKGROUND]
+Asset: Contextual panel backdrop for dual Login / Create Account card
+Aspect Ratio: 9:16 (or 3:4 for split-card half-panel)
+Reference to attach: REF-01-frame-005.png & REF-01-frame-036.png (for smooth curved split-panel flow)
+Prompt:
+Smooth abstract gradient background for a modern student login panel, flowing organic curved wave transition from deep navy #0F172A and slate #1E293B into luminous cyan #22D3EE and violet #8B5CF6 accents, overlaid with ultra-subtle minimalist PCB trace lines at 12% opacity, calm welcoming educational tech mood, soft glassmorphism depth, high visual clarity.
+Constraints: no text, no UI form boxes inside the image, no faces, no cyberpunk clichés, no harsh glitch effects.
+
+--------------------------------------------------------------------------------
+
+[PROMPT 5 — SEAMLESS BRAND CIRCUIT PATTERN]
+Asset: Subtle repeating background pattern for empty states, modals, and footer
+Aspect Ratio: 1:1 (tileable)
+Reference to attach: REF-02-1092263715899564173.jpg (for modular technical rhythm)
+Prompt:
+Seamless tileable minimalist technical blueprint pattern on deep navy #0F172A background, delicate orthogonal 45-degree PCB traces and small circular solder pads in muted slate #334155 with sparse pinpoint accents in cyan #22D3EE and amber #F59E0B, ultra-low visual noise, flat 2D vector style, designed as a calm background texture behind readable UI text.
+Constraints: no text, no numbers, no logos, no heavy shadows, no cyberpunk clichés.
+
+--------------------------------------------------------------------------------
+
+[PROMPT 6 — ONBOARDING & CATEGORY BENTO CARDS (4-ICON SET)]
+Asset: Illustrated category badges for Basic, Sensors, Motors, and Wi-Fi
+Aspect Ratio: 4:3
+Reference to attach: REF-02-1092263715899564173.jpg (for rounded bento card rhythm) + REF-03-1087197166329661532.jpg (for friendly clarity)
+Prompt:
+Clean 2x2 grid of four rounded-corner #1E293B bento cards on a #0F172A background with #334155 borders, each holding one crisp isometric 3D educational hardware icon: (1) glowing LED and resistor with cyan #22D3EE accent, (2) light sensor module with emerald #27A689 accent, (3) compact DC motor with amber #F59E0B accent, (4) Wi-Fi microcontroller wave chip with violet #8B5CF6 accent, friendly rounded geometry, soft studio lighting, zero visual clutter.
+Constraints: no text, no acronyms, no labels, no cyberpunk clichés, no realistic dirty textures.
+
+--------------------------------------------------------------------------------
+
+[PROMPT 7 — SOCIAL / OPENGRAPH SHARE CARD]
+Asset: Link preview card (og:image) for GitHub, Discord, and classroom sharing
+Aspect Ratio: 16:9 (1200x630 target crop)
+Reference to attach: Prompt 1 output + Prompt 3 output
+Prompt:
+Editorial product showcase banner on #0F172A deep navy background with subtle #334155 technical grid, left side clean empty space for title overlay, right side featuring a crisp isometric 3D breadboard with glowing #22D3EE cyan LED and #F59E0B amber power rails inside a sleek #1E293B glass frame, balanced lighting, welcoming educational engineering aesthetic.
+Constraints: no text, no watermarks, no cluttered badges, no cyberpunk clichés.
+
+--------------------------------------------------------------------------------
+
+[PROMPT 8 — SHORT BRAND TRANSITION VIDEO (HERO / ONBOARDING LOOP)]
+Asset: Seamless 4-second ambient motion loop for landing hero or loading splash
+Aspect Ratio: 16:9
+Reference to attach: Prompt 3 output (starting keyframe)
+Prompt:
+Smooth 4-second subtle camera orbit (5 degrees) around an isometric 3D breadboard and microcontroller on a calm #0F172A workbench, a soft cyan #22D3EE electrical pulse glides smoothly along a jumper wire into an LED that gently illuminates with an emerald #27A689 / cyan #22D3EE glow, silky cubic-bezier easing, calm educational studio lighting, seamless loopable motion.
+Constraints: no text, no camera shake, no rapid flashing, no explosions, no cyberpunk clichés.
+================================================================================

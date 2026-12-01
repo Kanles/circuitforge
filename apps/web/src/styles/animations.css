@@ -280,3 +280,38 @@
   stroke-dasharray: 6 6;
   animation: cf-circuit-pulse 1.8s linear infinite;
 }
+
+/* M-9: Entrada fade + rise (260ms) y error shake (6px / 250ms) */
+@keyframes cf-fade-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.cf-fade-rise {
+  animation: cf-fade-rise 260ms var(--cf-ease-out) both;
+}
+
+@keyframes cf-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+
+.cf-shake {
+  animation: cf-shake 250ms var(--cf-ease-out);
+}

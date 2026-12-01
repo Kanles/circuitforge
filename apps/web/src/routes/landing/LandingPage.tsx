@@ -1,7 +1,13 @@
+import type React from 'react'
 import { lazy, Suspense, useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useAuthStore } from '@/core/authClient'
 import type { SceneAPI } from '@/features/nexo/NexoScene'
 import { RevealText } from '@/ui/RevealText'
+
+const GatingModal = lazy(() =>
+  import('@/features/auth/GatingModal').then((m) => ({ default: m.GatingModal })),
+)
 
 const QUICK_TEMPLATES = [
   { id: 'voltage-divider-12v', label: 'Divisor 12 V' },
@@ -11,10 +17,54 @@ const QUICK_TEMPLATES = [
 ] as const
 
 const CATEGORIES = [
-  { id: 'basic', name: 'Básico', desc: 'Resistencias, LEDs, fuentes y protoboard', tone: 'basic' },
-  { id: 'sensors', name: 'Sensores', desc: 'LDR, termistores y entradas analógicas', tone: 'sensors' },
-  { id: 'motors', name: 'Motores', desc: 'Actuadores, relés y control de potencia', tone: 'motors' },
-  { id: 'wifi', name: 'Wi-Fi', desc: 'ESP32, Arduino UNO y conectividad IoT', tone: 'wifi' },
+  {
+    id: 'basic',
+    name: 'Básico',
+    desc: 'Resistencias, LEDs, fuentes y protoboard',
+    tone: 'basic',
+    board: 'uno' as const,
+    ledOn: true,
+    count: '24 piezas',
+    summary:
+      'Empieza aquí si es tu primer circuito: aprende cómo fluye la corriente desde la batería hasta un LED protegido por una resistencia.',
+    parts: ['Protoboard de 420 puntos', 'Resistencia limitadora', 'LED de 5 mm', 'Batería de 9 V'],
+  },
+  {
+    id: 'sensors',
+    name: 'Sensores',
+    desc: 'LDR, termistores y entradas analógicas',
+    tone: 'sensors',
+    board: 'uno' as const,
+    ledOn: true,
+    count: '16 piezas',
+    summary:
+      'Mide luz, temperatura o posición con divisores de tensión simples y observa el cambio de voltaje en vivo.',
+    parts: ['Sensor de luz (LDR)', 'Termistor NTC', 'Potenciómetro giratorio', 'Botón pulsador'],
+  },
+  {
+    id: 'motors',
+    name: 'Motores',
+    desc: 'Actuadores, relés y control de potencia',
+    tone: 'motors',
+    board: 'uno' as const,
+    ledOn: false,
+    count: '18 piezas',
+    summary:
+      'Controla cargas de mayor energía usando interruptores, transistores y relés sin dañar la placa.',
+    parts: ['Relé de un canal', 'Transistor NPN', 'Diodo de protección', 'Motor / carga DC'],
+  },
+  {
+    id: 'wifi',
+    name: 'Wi-Fi',
+    desc: 'ESP32, Arduino UNO y conectividad IoT',
+    tone: 'wifi',
+    board: 'esp32' as const,
+    ledOn: true,
+    count: '15 piezas',
+    summary:
+      'Programa microcontroladores reales en C++ junto al circuito 3D y verifica cada pin antes de conectar cables físicos.',
+    parts: ['ESP32 con Wi-Fi', 'Arduino UNO R3', 'Regulador de 3,3 V', 'Cables Dupont'],
+  },
 ] as const
 
 const NexoScene = lazy(() =>
@@ -22,10 +72,24 @@ const NexoScene = lazy(() =>
 )
 
 export function LandingPage() {
+  const authenticated = useAuthStore((s) => s.authenticated)
+  const [gatingPrompt, setGatingPrompt] = useState<{ label: string; next: string } | null>(null)
   const [sceneApi, setSceneApi] = useState<SceneAPI | null>(null)
   const [selectedBoard, setSelectedBoard] = useState<'uno' | 'esp32'>('uno')
   const [isLedOn, setIsLedOn] = useState(true)
   const [viewMode, setViewMode] = useState<'perspective' | 'top'>('perspective')
+  const [activeCatId, setActiveCatId] = useState<(typeof CATEGORIES)[number]['id']>('basic')
+  const [overviewTab, setOverviewTab] = useState<'resumen' | 'componentes'>('resumen')
+  const activeCat = CATEGORIES.find((c) => c.id === activeCatId) ?? CATEGORIES[0]
+
+  const guardLabAction = useCallback(
+    (event: React.MouseEvent, label: string, next: string) => {
+      if (authenticated) return
+      event.preventDefault()
+      setGatingPrompt({ label, next })
+    },
+    [authenticated],
+  )
 
   const handleBoardChange = useCallback(
     (board: 'uno' | 'esp32') => {
@@ -98,7 +162,11 @@ export function LandingPage() {
           </p>
 
           <div className="nx-hero-actions">
-            <Link className="nx-button nx-button-primary cf-hero-cta-amber" to="/editor">
+            <Link
+              className="nx-button nx-button-primary cf-hero-cta-amber"
+              to="/editor"
+              onClick={(e) => guardLabAction(e, 'abrir el editor completo', '/editor')}
+            >
               <span className="cf-btn__roll">
                 <span className="cf-btn__text">Abrir el editor</span>
                 <span className="cf-btn__text" aria-hidden="true">
@@ -148,6 +216,9 @@ export function LandingPage() {
                 className="nx-button"
                 style={{ minHeight: '28px', padding: '3px 10px', fontSize: '12px' }}
                 to={`/editor?tpl=${tpl.id}`}
+                onClick={(e) =>
+                  guardLabAction(e, `editar la plantilla ${tpl.label}`, `/editor?tpl=${tpl.id}`)
+                }
               >
                 {tpl.label}
               </Link>
@@ -290,12 +361,60 @@ export function LandingPage() {
 
         <nav className="cf-cat-grid" aria-label="Categorías de componentes">
           {CATEGORIES.map((cat) => (
-            <Link key={cat.id} to="/biblioteca" className={`cf-cat-card is-${cat.tone}`}>
+            <button
+              key={cat.id}
+              type="button"
+              className={`cf-cat-card is-${cat.tone}${activeCatId === cat.id ? ' is-selected' : ''}`}
+              aria-pressed={activeCatId === cat.id}
+              onClick={() => {
+                setActiveCatId(cat.id)
+                handleBoardChange(cat.board)
+                setIsLedOn(cat.ledOn)
+                sceneApi?.setLed(cat.ledOn)
+              }}
+            >
               <strong>{cat.name}</strong>
               <span>{cat.desc}</span>
-            </Link>
+            </button>
           ))}
         </nav>
+
+        <article className="cf-landing-overview cf-fade-rise" key={activeCat.id}>
+          <div className="cf-overview-head">
+            <span className={`cf-overview-badge is-${activeCat.tone}`}>{activeCat.count}</span>
+            <div className="cf-overview-tabs" role="tablist" aria-label="Detalle de categoría">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={overviewTab === 'resumen'}
+                className={overviewTab === 'resumen' ? 'is-active' : ''}
+                onClick={() => setOverviewTab('resumen')}
+              >
+                Resumen
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={overviewTab === 'componentes'}
+                className={overviewTab === 'componentes' ? 'is-active' : ''}
+                onClick={() => setOverviewTab('componentes')}
+              >
+                Componentes
+              </button>
+            </div>
+          </div>
+          {overviewTab === 'resumen' ? (
+            <p className="cf-overview-copy">
+              <strong>{activeCat.name}:</strong> {activeCat.summary}
+            </p>
+          ) : (
+            <ul className="cf-overview-list">
+              {activeCat.parts.map((part) => (
+                <li key={part}>{part}</li>
+              ))}
+            </ul>
+          )}
+        </article>
 
         <div className="nx-pillars-grid">
             <article className="nx-pillar-card">
@@ -373,7 +492,11 @@ export function LandingPage() {
               </span>
               <span aria-hidden="true">→</span>
             </Link>
-            <Link className="nx-button nx-button-primary" to="/editor">
+            <Link
+              className="nx-button nx-button-primary"
+              to="/editor"
+              onClick={(e) => guardLabAction(e, 'iniciar un laboratorio nuevo', '/editor')}
+            >
               <span className="cf-btn__roll">
                 <span className="cf-btn__text">Iniciar laboratorio en blanco</span>
                 <span className="cf-btn__text" aria-hidden="true">
@@ -382,7 +505,11 @@ export function LandingPage() {
               </span>
               <span aria-hidden="true">→</span>
             </Link>
-            <Link className="nx-button" to="/proyectos">
+            <Link
+              className="nx-button"
+              to="/proyectos"
+              onClick={(e) => guardLabAction(e, 'gestionar tus proyectos guardados', '/proyectos')}
+            >
               <span className="cf-btn__roll">
                 <span className="cf-btn__text">Gestionar mis proyectos</span>
                 <span className="cf-btn__text" aria-hidden="true">
@@ -409,6 +536,17 @@ export function LandingPage() {
           <span>&copy; 2026 CircuitForge</span>
         </div>
       </footer>
+
+      <Suspense fallback={null}>
+        {gatingPrompt && (
+          <GatingModal
+            open
+            actionLabel={gatingPrompt.label}
+            nextPath={gatingPrompt.next}
+            onClose={() => setGatingPrompt(null)}
+          />
+        )}
+      </Suspense>
     </div>
   )
 }

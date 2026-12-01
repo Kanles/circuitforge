@@ -1,6 +1,15 @@
+import { useEffect } from 'react'
 import { Link, NavLink } from 'react-router-dom'
+import { fetchAuthSession, logoutSession, useAuthStore } from '@/core/authClient'
 
 export function NexoHeader() {
+  const checked = useAuthStore((s) => s.checked)
+  const authenticated = useAuthStore((s) => s.authenticated)
+
+  useEffect(() => {
+    if (!checked) void fetchAuthSession()
+  }, [checked])
+
   return (
     <header className="nx-header">
       <div className="nx-header-inner">
@@ -29,15 +38,32 @@ export function NexoHeader() {
           </NavLink>
         </nav>
         <div className="nx-header-actions">
-          <Link className="nx-button nx-button-ghost nx-btn-auth-ghost" to="/proyectos">
-            Iniciar sesión
-          </Link>
-          <Link className="nx-button nx-button-primary nx-btn-auth-violet" to="/proyectos">
-            Registrarse
-          </Link>
-          <Link className="nx-button nx-button-primary nx-header-action" to="/editor">
-            Abrir el editor
-          </Link>
+          {authenticated ? (
+            <>
+              <Link className="nx-button nx-button-primary nx-header-action" to="/editor">
+                Abrir el editor
+              </Link>
+              <button
+                type="button"
+                className="nx-button nx-button-ghost nx-btn-auth-ghost"
+                onClick={() => void logoutSession()}
+              >
+                Cerrar sesión
+              </button>
+            </>
+          ) : (
+            <>
+              <Link className="nx-button nx-button-ghost nx-btn-auth-ghost" to="/login?next=/editor">
+                Iniciar sesión
+              </Link>
+              <Link
+                className="nx-button nx-button-primary nx-btn-auth-violet"
+                to="/login?mode=register&next=/editor"
+              >
+                Crear cuenta
+              </Link>
+            </>
+          )}
         </div>
       </div>
     </header>
