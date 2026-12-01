@@ -2270,4 +2270,115 @@ button:disabled {
   box-shadow: 0 0 0 2px #ffffff, 0 0 0 3.5px #1a56db;
 }
 
+/* ── Precision Playground: Header auth, Hero Glow, Trazas y Categorías ──── */
+.nx-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.nx-btn-auth-ghost {
+  color: var(--cf-text-strong);
+  border-color: var(--cf-hairline-strong);
+}
+
+.nx-btn-auth-violet {
+  background: var(--pg-violet);
+  border-color: var(--pg-violet);
+  color: #ffffff;
+}
+
+.nx-landing .nx-hero {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 76% 32%, rgba(34, 211, 238, 0.16), transparent 46%),
+    radial-gradient(circle at 22% 78%, rgba(245, 158, 11, 0.12), transparent 44%),
+    var(--pg-bg);
+  color: var(--pg-text);
+  border-bottom: 1px solid var(--pg-line);
+}
+
+.nx-landing .nx-hero-copy h1,
+.nx-landing .nx-hero-bottom {
+  color: var(--pg-text);
+}
+
+.nx-landing .nx-hero-copy p {
+  color: var(--pg-muted);
+}
+
+.nx-landing .nx-hero-object {
+  border-color: rgba(34, 211, 238, 0.35);
+  box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.15), 0 20px 56px rgba(34, 211, 238, 0.14);
+}
+
+.cf-hero-traces {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.cf-hero-cta-amber {
+  background: var(--pg-amber);
+  border-color: var(--pg-amber);
+  color: #0f172a;
+  font-weight: 700;
+}
+
+.cf-cat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.cf-cat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--pg-line);
+  background: var(--pg-surface);
+  color: var(--pg-text);
+  text-decoration: none;
+  transition:
+    transform var(--cf-dur-fast) var(--cf-ease-out),
+    box-shadow var(--cf-dur-fast) var(--cf-ease-out);
+}
+
+.cf-cat-card span {
+  font-size: 12px;
+  color: var(--pg-muted);
+}
+
+.cf-cat-card:hover {
+  transform: scale(1.06) rotate(-2deg);
+  box-shadow: 0 12px 26px rgba(15, 23, 42, 0.22);
+}
+
+.cf-cat-card.is-basic {
+  border-top: 3px solid var(--pg-cyan);
+}
+.cf-cat-card.is-sensors {
+  border-top: 3px solid var(--pg-success);
+}
+.cf-cat-card.is-motors {
+  border-top: 3px solid var(--pg-amber);
+}
+.cf-cat-card.is-wifi {
+  border-top: 3px solid var(--pg-violet);
+}
+
+@media (max-width: 900px) {
+  .cf-cat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 

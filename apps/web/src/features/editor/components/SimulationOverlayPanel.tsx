@@ -331,7 +331,9 @@ const SimulationOverlayPanelComponent: React.FC<SimulationOverlayPanelProps> = (
         <div className="cf-erc-summary">
           <div className="cf-erc-pills" style={{ justifyContent: 'space-between', width: '100%' }}>
             <div className="cf-erc-pills">
-              <span className={`cf-erc-stat ${statClass}`}>
+              <span
+                className={`cf-erc-stat ${statClass}${sim.result && !sim.error ? ' cf-celebrate-badge' : ''}`}
+              >
                 {sim.error ? <IconErrorOctagon size={13} /> : <IconShieldCheck size={13} />}
                 {statusLabel}
               </span>

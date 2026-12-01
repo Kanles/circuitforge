@@ -10,6 +10,13 @@ const QUICK_TEMPLATES = [
   { id: 'relay-spdt-switch', label: 'Relé SPDT' },
 ] as const
 
+const CATEGORIES = [
+  { id: 'basic', name: 'Básico', desc: 'Resistencias, LEDs, fuentes y protoboard', tone: 'basic' },
+  { id: 'sensors', name: 'Sensores', desc: 'LDR, termistores y entradas analógicas', tone: 'sensors' },
+  { id: 'motors', name: 'Motores', desc: 'Actuadores, relés y control de potencia', tone: 'motors' },
+  { id: 'wifi', name: 'Wi-Fi', desc: 'ESP32, Arduino UNO y conectividad IoT', tone: 'wifi' },
+] as const
+
 const NexoScene = lazy(() =>
   import('@/features/nexo/NexoScene').then((module) => ({ default: module.NexoScene })),
 )
@@ -57,6 +64,25 @@ export function LandingPage() {
     <div className="nx-landing">
       {/* ── SECCIÓN 1: HERO CON INSPECCIÓN ESPACIAL 3D ─────────────── */}
       <section className="nx-hero" aria-labelledby="hero-title">
+        <svg
+          className="cf-hero-traces"
+          viewBox="0 0 1200 420"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            className="cf-circuit-trace"
+            d="M40 80 H260 L310 130 H520"
+            stroke="rgba(34, 211, 238, 0.28)"
+            strokeWidth="2"
+          />
+          <path
+            className="cf-circuit-trace"
+            d="M1160 340 H940 L890 290 H690"
+            stroke="rgba(245, 158, 11, 0.25)"
+            strokeWidth="2"
+          />
+        </svg>
         <div className="nx-hero-copy">
           <div className="nx-feature-chip" style={{ width: 'fit-content', marginBottom: '16px' }}>
             <span className="nx-hud-badge-dot" />
@@ -72,11 +98,11 @@ export function LandingPage() {
           </p>
 
           <div className="nx-hero-actions">
-            <Link className="nx-button nx-button-primary" to="/editor">
+            <Link className="nx-button nx-button-primary cf-hero-cta-amber" to="/editor">
               <span className="cf-btn__roll">
-                <span className="cf-btn__text">Abrir laboratorio 3D</span>
+                <span className="cf-btn__text">Abrir el editor</span>
                 <span className="cf-btn__text" aria-hidden="true">
-                  Entrar al simulador
+                  Entrar al laboratorio 3D
                 </span>
               </span>
               <svg
@@ -261,6 +287,15 @@ export function LandingPage() {
             soldador.
           </p>
         </div>
+
+        <nav className="cf-cat-grid" aria-label="Categorías de componentes">
+          {CATEGORIES.map((cat) => (
+            <Link key={cat.id} to="/biblioteca" className={`cf-cat-card is-${cat.tone}`}>
+              <strong>{cat.name}</strong>
+              <span>{cat.desc}</span>
+            </Link>
+          ))}
+        </nav>
 
         <div className="nx-pillars-grid">
             <article className="nx-pillar-card">

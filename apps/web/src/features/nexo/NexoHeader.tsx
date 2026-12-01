@@ -28,9 +28,17 @@ export function NexoHeader() {
             Proyectos
           </NavLink>
         </nav>
-        <Link className="nx-button nx-button-primary nx-header-action" to="/editor">
-          Abrir laboratorio
-        </Link>
+        <div className="nx-header-actions">
+          <Link className="nx-button nx-button-ghost nx-btn-auth-ghost" to="/proyectos">
+            Iniciar sesión
+          </Link>
+          <Link className="nx-button nx-button-primary nx-btn-auth-violet" to="/proyectos">
+            Registrarse
+          </Link>
+          <Link className="nx-button nx-button-primary nx-header-action" to="/editor">
+            Abrir el editor
+          </Link>
+        </div>
       </div>
     </header>
   )
