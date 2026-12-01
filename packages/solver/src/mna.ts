@@ -627,6 +627,49 @@ function solveDCInternal(project: Project): DCResult {
   const A = zeros(n, n)
   const b = zeroVec(n)
 
+  // Anchor only floating islands unreachable from gndRoot so they don't make A singular,
+  // without perturbing connected circuits.
+  const adj = new Map<string, string[]>()
+  const linkAdj = (a: string, bNode: string) => {
+    const rA = root(a)
+    const rB = root(bNode)
+    if (rA === rB) return
+    let listA = adj.get(rA)
+    if (!listA) {
+      listA = []
+      adj.set(rA, listA)
+    }
+    listA.push(rB)
+    let listB = adj.get(rB)
+    if (!listB) {
+      listB = []
+      adj.set(rB, listB)
+    }
+    listB.push(rA)
+  }
+  for (const el of elements) {
+    if (el.kind === 'resistor') linkAdj(el.nodeA, el.nodeB)
+  }
+  for (const vs of vsources) linkAdj(vs.nodePos, vs.nodeNeg)
+
+  const reachableFromGnd = new Set<string>([gndRoot])
+  const queue: string[] = [gndRoot]
+  while (queue.length > 0) {
+    const cur = queue.pop()!
+    for (const next of adj.get(cur) ?? []) {
+      if (!reachableFromGnd.has(next)) {
+        reachableFromGnd.add(next)
+        queue.push(next)
+      }
+    }
+  }
+  for (const [r, idx] of nodeIndex) {
+    if (!reachableFromGnd.has(r)) {
+      const row = A[idx]
+      if (row) row[idx] = (row[idx] ?? 0) + 1e-6
+    }
+  }
+
   function nodeIdx(node: string): number | null {
     const r = root(node)
     if (r === gndRoot) return null

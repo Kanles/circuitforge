@@ -592,4 +592,26 @@ describe('solveDC – Wheatstone bridge (Puente de Wheatstone)', () => {
     const result = expectOk(solveDC(p))
     expect(result.sourceIds).toEqual(['V1'])
   })
+
+  it('resuelve el circuito principal aunque exista un potenciómetro flotante sin conectar a tierra', () => {
+    let p = createEmptyProject('floating-pot', 'Floating Pot')
+    p = addComponent(p, 'V1', 'dc_source', [
+      { pinId: 'positive', type: 'power' },
+      { pinId: 'negative', type: 'gnd' },
+    ], { voltage: 9 })
+    p = addComponent(p, 'R1', 'resistor', [
+      { pinId: 'a', type: 'passive' },
+      { pinId: 'b', type: 'passive' },
+    ], { resistance: 1000 })
+    p = addComponent(p, 'RV1', 'potentiometer', [
+      { pinId: 'a', type: 'passive' },
+      { pinId: 'wiper', type: 'passive' },
+      { pinId: 'b', type: 'passive' },
+    ], { resistance: 10, position: 0.5 })
+    p = wire(p, 'V1', 'positive', 'R1', 'a')
+    p = wire(p, 'R1', 'b', 'V1', 'negative')
+
+    const result = expectOk(solveDC(p))
+    expect(result.currents.V1).toBeCloseTo(-0.009, 5)
+  })
 })

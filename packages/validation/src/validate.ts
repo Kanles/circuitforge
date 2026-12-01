@@ -255,16 +255,26 @@ export function ruleV4(project: Project, catalog: Catalog): Violation[] {
  */
 export function ruleV5(project: Project, catalog: Catalog): Violation[] {
   const out: Violation[] = []
+  const breadboardIds = new Set(
+    project.components.filter((c) => c.typeId === BREADBOARD_TYPE_ID).map((c) => c.id),
+  )
 
   for (const component of project.components) {
     const entry = catalog.get(component.typeId)
     if (!entry || component.typeId === BREADBOARD_TYPE_ID) continue
     if (
-      entry.pins.some(
-        (definition) =>
-          definition.required !== false &&
-          !component.pins.some((pin) => pin.pinId === definition.id && pin.netId !== null),
-      )
+      entry.pins.some((definition) => {
+        if (definition.required === false) return false
+        const pin = component.pins.find((p) => p.pinId === definition.id)
+        if (!pin || pin.netId === null) return true
+        const net = project.nets.find((n) => n.id === pin.netId)
+        if (!net) return true
+        const hasBreadboard = net.pins.some((ep) => breadboardIds.has(ep.componentId))
+        if (!hasBreadboard) return false
+        return !net.pins.some(
+          (ep) => ep.componentId !== component.id && !breadboardIds.has(ep.componentId),
+        )
+      })
     ) {
       out.push(violation('V-5', { componentId: component.id }))
     }

@@ -7,7 +7,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: 10px;
   flex-wrap: wrap;
   position: relative;
   z-index: 40;
@@ -20,9 +20,9 @@
 .nexo-app-editor .nx-brand {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   min-width: 0;
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .nexo-app-editor .nx-logo {
@@ -223,8 +223,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 14px 18px;
+  gap: 8px;
+  padding: 10px 14px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   background: #0b1220;
   flex-wrap: wrap;
@@ -232,7 +232,7 @@
 
 .nx-code-header h2 {
   margin: 0;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 650;
   color: #f8fafc;
 }
@@ -349,11 +349,11 @@
 
 /* ── D1: Shell CAD de 4 zonas (Escritorio 1366/1080p/1440p) ─────────────────── */
 .nexo-app-editor .cf-cad-header {
-  height: 46px;
-  min-height: 46px;
-  padding: 0 12px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0 10px;
   flex-wrap: nowrap;
-  gap: 10px;
+  gap: 8px;
 }
 
 .cf-cad-header .nx-logo {
@@ -429,23 +429,23 @@
   color: #b91c1c;
 }
 
-/* Tool Rail (44px) */
+/* Tool Rail (40px) */
 .cf-tool-rail {
-  width: 44px;
+  width: 40px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 8px 4px;
-  gap: 6px;
+  padding: 6px 3px;
+  gap: 4px;
   background: rgba(255, 255, 255, 0.94);
   border-right: 1px solid var(--cf-hairline);
 }
 
 .cf-rail-btn {
   position: relative;
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   border-radius: 8px;
   border: 1px solid transparent;
   background: transparent;
@@ -493,9 +493,6 @@
 }
 
 /* Left Dock: Catálogo compacto + Outliner */
-.cf-left-dock {
-  width: 268px;
-}
 
 .cf-dock-tabs {
   display: flex;
@@ -556,8 +553,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 42px;
-  padding: 5px 8px;
+  min-height: 32px;
+  padding: 3px 8px;
   border-radius: 8px;
   border: 1px solid var(--cf-hairline);
   background: var(--cf-surface);
@@ -572,8 +569,8 @@
 }
 
 .cf-row-thumb {
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   flex-shrink: 0;
 }
 
@@ -733,15 +730,15 @@
   color: var(--cf-text-secondary);
 }
 
-/* Statusbar 34px */
+/* Statusbar 24px */
 .cf-statusbar {
-  height: 34px;
-  min-height: 34px;
-  padding: 0 12px;
+  height: 24px;
+  min-height: 24px;
+  padding: 0 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
   background: rgba(255, 255, 255, 0.96);
   border-top: 1px solid var(--cf-hairline);
   font-size: 11px;
@@ -1056,9 +1053,9 @@
 .cf-op-table-wrap {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin-top: 10px;
-  padding: 10px 12px;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 8px 10px;
   border-radius: 10px;
   background: var(--cf-surface-alt);
   border: 1px solid var(--cf-hairline);
@@ -1150,15 +1147,17 @@
   width: 100%;
   min-width: 0;
   min-height: 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
 }
 
 .nexo-app-editor .cf-tool-rail {
-  flex: 0 0 44px;
+  flex: 0 0 40px;
 }
 
 .nexo-app-editor .cf-left-dock {
-  flex: 0 0 256px;
-  width: 256px;
+  flex: 0 0 220px;
+  width: 220px;
 }
 
 .nexo-app-editor .cf-left-dock[data-open='false'] {
@@ -1171,8 +1170,8 @@
 }
 
 .nexo-app-editor .nx-editor-tools {
-  flex: 0 0 284px;
-  width: 284px;
+  flex: 0 0 260px;
+  width: 260px;
   min-width: 0;
 }
 

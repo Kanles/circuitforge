@@ -295,6 +295,7 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
         hasPending = true
       }
     }
+    refreshWires()
     refreshSelection()
     invalidate()
     if (hasPending && typeof requestAnimationFrame === 'function') {
@@ -644,19 +645,41 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
 
   function refreshMountedGeometry() {
     if (!snapshot) return
-    root.updateWorldMatrix(true, true)
+    const tempEntryMatrix = new THREE.Matrix4()
+    const tempEntryInv = new THREE.Matrix4()
+    const tempBoardMatrix = new THREE.Matrix4()
+    const tempQuat = new THREE.Quaternion()
+    const tempPos = new THREE.Vector3()
+    const tempScale = new THREE.Vector3(1, 1, 1)
+    const yAxis = new THREE.Vector3(0, 1, 0)
+
     for (const mount of snapshot.project.mounts ?? []) {
       const entry = models.get(mount.componentId)
       const board = models.get(mount.boardId)
       const component = snapshot.project.components.find((item) => item.id === mount.componentId)
-      if (!entry?.mounted || !board || !component) continue
+      const boardComp = snapshot.project.components.find((item) => item.id === mount.boardId)
+      if (!entry?.mounted || !board || !component || !boardComp) continue
+
+      const entryPose = resolveInstancePose(snapshot.project, component, null)
+      const boardPose = resolveInstancePose(snapshot.project, boardComp, null)
+
+      tempPos.set(entryPose.x, entryPose.y, entryPose.z)
+      tempQuat.setFromAxisAngle(yAxis, entryPose.rotation)
+      tempEntryMatrix.compose(tempPos, tempQuat, tempScale)
+      tempEntryInv.copy(tempEntryMatrix).invert()
+
+      tempPos.set(boardPose.x, boardPose.y, boardPose.z)
+      tempQuat.setFromAxisAngle(yAxis, boardPose.rotation)
+      tempBoardMatrix.compose(tempPos, tempQuat, tempScale)
+
       const targets: Record<string, THREE.Vector3> = {}
       for (const contact of mount.contacts) {
         const anchor = board.model.anchors[contact.contactId]
         if (!anchor) continue
-        targets[contact.pinId] = entry.model.group.worldToLocal(
-          board.model.group.localToWorld(anchor.clone()),
-        )
+        targets[contact.pinId] = anchor
+          .clone()
+          .applyMatrix4(tempBoardMatrix)
+          .applyMatrix4(tempEntryInv)
       }
       if (entry.mounted.update(targets)) addTerminals(entry, component)
     }
