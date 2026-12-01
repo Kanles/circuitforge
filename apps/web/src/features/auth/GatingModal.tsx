@@ -62,6 +62,7 @@ export const GatingModal: React.FC<GatingModalProps> = ({
             ref={closeBtnRef}
             type="button"
             className="nx-button nx-button-ghost cf-btn--icon"
+            style={{ color: 'var(--cf-text-strong)' }}
             aria-label="Cerrar ventana"
             onClick={onClose}
           >
@@ -70,23 +71,27 @@ export const GatingModal: React.FC<GatingModalProps> = ({
         </header>
 
         <div className="cf-erc-body" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          <p style={{ margin: 0, fontSize: '13px', lineHeight: 1.55, color: 'var(--cf-text)' }}>
+          <p style={{ margin: 0, fontSize: '13px', lineHeight: 1.55, color: 'var(--cf-text-secondary)' }}>
             En la portada puedes girar e inspeccionar la placa 3D libremente. Al crear tu cuenta
             podrás conectar cables, simular voltajes en tiempo real y guardar tus proyectos.
           </p>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '4px' }}>
             <Link
-              className="nx-button nx-button-primary"
+              className="nx-button nx-button-primary nx-btn-auth-ember"
               to={`/login?mode=register&next=${encodedNext}`}
-              style={{ background: 'var(--pg-violet, #8b5cf6)', borderColor: 'var(--pg-violet, #8b5cf6)' }}
             >
               Crear cuenta gratis
             </Link>
             <Link className="nx-button nx-button-secondary" to={`/login?next=${encodedNext}`}>
               Ya tengo cuenta (Iniciar sesión)
             </Link>
-            <button type="button" className="nx-button nx-button-ghost" onClick={onClose}>
+            <button
+              type="button"
+              className="nx-button nx-button-ghost"
+              style={{ color: 'var(--cf-text-strong)' }}
+              onClick={onClose}
+            >
               Seguir explorando
             </button>
           </div>

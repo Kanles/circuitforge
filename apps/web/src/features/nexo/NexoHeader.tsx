@@ -13,18 +13,21 @@ export function NexoHeader() {
   return (
     <header className="nx-header">
       <div className="nx-header-inner">
-        <Link className="nx-brand" to="/" aria-label="CircuitForge, inicio">
-          CircuitForge
+        <Link className="nx-brand cf-brand-lockup" to="/" aria-label="CircuitForge, inicio">
           <svg
-            className="nx-brand-mark"
-            viewBox="0 0 24 24"
+            className="cf-isotipo"
+            viewBox="0 0 28 28"
+            width="24"
+            height="24"
             fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
             aria-hidden="true"
           >
-            <path d="M4 20 20 4M4 4h16v16" />
+            <rect x="2" y="2" width="24" height="24" rx="6" stroke="currentColor" strokeWidth="1.8" />
+            <path d="M8 19V9h7l4 4" stroke="var(--cf-ember)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            <circle cx="19" cy="13" r="2.2" fill="var(--cf-ember)" />
+            <circle cx="8" cy="19" r="2" fill="var(--cf-signal)" />
           </svg>
+          <span>CircuitForge</span>
         </Link>
         <nav className="nx-nav" aria-label="Navegación principal">
           <NavLink className="nx-nav-link" to="/" end>
@@ -57,7 +60,7 @@ export function NexoHeader() {
                 Iniciar sesión
               </Link>
               <Link
-                className="nx-button nx-button-primary nx-btn-auth-violet"
+                className="nx-button nx-button-primary nx-btn-auth-ember"
                 to="/login?mode=register&next=/editor"
               >
                 Crear cuenta
