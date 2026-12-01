@@ -9,6 +9,9 @@
  * - Cero colores neón, cero degradados espaciales genéricos, cero estelas.
  */
 
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
 :root {
   /* ── Superficies (Precision Engineering Workbench) ─────────────────────── */
   --cf-bg: #eef1f5;

@@ -24,7 +24,15 @@ self.onmessage = (event: MessageEvent<SimulationWorkerRequest>) => {
   const { id, type, project } = event.data
   if (type === 'SOLVE_DC') {
     const t0 = performance.now()
-    const result = solveDC(project)
+    let result: DCResult
+    try {
+      result = solveDC(project)
+    } catch (err) {
+      result = {
+        ok: false,
+        error: err instanceof Error ? err.message : 'Error interno en el worker de simulación.',
+      }
+    }
     const durationMs = performance.now() - t0
 
     const response: SimulationWorkerResponse = {

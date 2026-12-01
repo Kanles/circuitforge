@@ -1,4 +1,4 @@
-import { COMPONENT_INDEX } from './componentRegistry.js'
+import { COMPONENT_INDEX, validateParameterValue } from './componentRegistry.js'
 import { SCHEMA_VERSION } from './netlist.js'
 import { materializeWires, recomputeNets } from './topology.js'
 import type { Component, Project, Rotation } from './types.js'
@@ -19,8 +19,12 @@ function validateComponentEntry(item: unknown, seenIds: Set<string>): string | n
   if (seenIds.has(item.id)) return `Identificador de componente duplicado: ${item.id}.`
   seenIds.add(item.id)
 
-  if (typeof item.typeId !== 'string' || !COMPONENT_INDEX.has(item.typeId)) {
+  if (typeof item.typeId !== 'string') {
     return `Tipo de componente desconocido: ${String(item.typeId)}.`
+  }
+  const definition = COMPONENT_INDEX.get(item.typeId)
+  if (!definition) {
+    return `Tipo de componente desconocido: ${item.typeId}.`
   }
 
   if (
@@ -34,6 +38,32 @@ function validateComponentEntry(item: unknown, seenIds: Set<string>): string | n
 
   if (!Array.isArray(item.pins)) {
     return `Lista de pines inválida en componente ${item.id}.`
+  }
+
+  const validPinIds = new Set(definition.pins.map((pin) => pin.id))
+  const seenPins = new Set<string>()
+  for (const pin of item.pins) {
+    if (!isRecord(pin) || typeof pin.pinId !== 'string' || !validPinIds.has(pin.pinId)) {
+      return `Pin inválido en componente ${item.id} (${item.typeId}).`
+    }
+    if (seenPins.has(pin.pinId)) {
+      return `Pin duplicado '${pin.pinId}' en componente ${item.id}.`
+    }
+    seenPins.add(pin.pinId)
+  }
+
+  if (item.params !== undefined) {
+    if (!isRecord(item.params)) {
+      return `Parámetros inválidos en componente ${item.id}.`
+    }
+    for (const [key, val] of Object.entries(item.params)) {
+      if (
+        definition.parameters.some((param) => param.key === key) &&
+        !validateParameterValue(item.typeId, key, val)
+      ) {
+        return `Valor inválido para parámetro '${key}' en componente ${item.id}.`
+      }
+    }
   }
 
   return null

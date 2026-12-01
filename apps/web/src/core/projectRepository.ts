@@ -261,6 +261,7 @@ export async function listProjectSummaries(): Promise<ProjectSummary[]> {
 }
 
 export async function deleteProjectBundle(id: string): Promise<void> {
+  await pendingSave
   if (getActiveProjectId() === id) {
     setActiveProjectId(null)
   }

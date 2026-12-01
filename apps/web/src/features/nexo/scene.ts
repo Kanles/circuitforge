@@ -53,6 +53,7 @@ export function createElectronicsScene(
   setProjectionMode(mode: 'perspective' | 'orthographic'): void
   locate(id: 'esp32' | 'uno' | 'breadboard' | 'led' | 'resistor' | 'wire'): void
   reset(): void
+  setActiveTool(tool: 'select' | 'wire' | 'probe'): void
   dispose(): void
 } {
   let disposed = false
@@ -93,6 +94,7 @@ export function createElectronicsScene(
       setProjectionMode() {},
       locate() {},
       reset() {},
+      setActiveTool() {},
       dispose() {
         disposed = true
         fallback.remove()
@@ -1307,6 +1309,10 @@ export function createElectronicsScene(
     reset() {
       if (disposed) return
       frameCamera()
+    },
+    setActiveTool(tool: 'select' | 'wire' | 'probe') {
+      if (disposed) return
+      projectLayer?.setTool?.(tool)
     },
     dispose() {
       if (disposed) return

@@ -556,4 +556,40 @@ describe('solveDC – Wheatstone bridge (Puente de Wheatstone)', () => {
     expect(result.currents['R1']).toBeCloseTo(0.005, 5)
     expect(result.currents['R2']).toBeCloseTo(0.005, 5)
   })
+
+  it('devuelve ok: false en lugar de lanzar cuando faltan pines requeridos del catálogo', () => {
+    let p = createEmptyProject('corrupt-pins', 'Corrupt Pins')
+    p = addComponent(p, 'R1', 'resistor', [
+      { pinId: 'pin1', type: 'passive' },
+      { pinId: 'pin2', type: 'passive' },
+    ], { resistance: 1000 })
+
+    const result = solveDC(p)
+    expect(result.ok).toBe(false)
+    if (!result.ok) {
+      expect(result.error).toContain('Pin not in net map')
+    }
+  })
+
+  it('no incluye fuentes internas de diodos/LED (_vd) en sourceIds', () => {
+    let p = createEmptyProject('led-source-ids', 'LED SourceIds')
+    p = addComponent(p, 'V1', 'dc_source', [
+      { pinId: 'positive', type: 'power' },
+      { pinId: 'negative', type: 'gnd' },
+    ], { voltage: 5 })
+    p = addComponent(p, 'R1', 'resistor', [
+      { pinId: 'a', type: 'passive' },
+      { pinId: 'b', type: 'passive' },
+    ], { resistance: 330 })
+    p = addComponent(p, 'D1', 'led', [
+      { pinId: 'anode', type: 'passive' },
+      { pinId: 'cathode', type: 'passive' },
+    ], { color: 'red' })
+    p = wire(p, 'V1', 'positive', 'R1', 'a')
+    p = wire(p, 'R1', 'b', 'D1', 'anode')
+    p = wire(p, 'D1', 'cathode', 'V1', 'negative')
+
+    const result = expectOk(solveDC(p))
+    expect(result.sourceIds).toEqual(['V1'])
+  })
 })

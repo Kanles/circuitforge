@@ -61,6 +61,11 @@ const ErcOverlayPanel = lazy(() =>
     default: m.ErcOverlayPanel,
   })),
 )
+const SimulationOverlayPanel = lazy(() =>
+  import('@/features/editor/components/SimulationOverlayPanel').then((m) => ({
+    default: m.SimulationOverlayPanel,
+  })),
+)
 const ActuatorControlHUD = lazy(() =>
   import('@/features/editor/components/ActuatorControlHUD').then((m) => ({
     default: m.ActuatorControlHUD,
@@ -180,6 +185,8 @@ export function EditorPage() {
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false)
   const [ercOpen, setErcOpen] = useState(false)
   const ercTriggerRef = useRef<HTMLElement | null>(null)
+  const [simOpen, setSimOpen] = useState(false)
+  const simTriggerRef = useRef<HTMLElement | null>(null)
   const [message, setMessage] = useState('')
   const [cameraView, setCameraView] = useState<'perspective' | 'top'>('perspective')
   const [copiedCode, setCopiedCode] = useState(false)
@@ -412,7 +419,13 @@ export function EditorPage() {
         event.preventDefault()
         useNexoSession.getState().continueWork()
         const activeProject = useEditorStore.getState().project
-        if (activeProject) toggleSimulation(activeProject)
+        setErcOpen(false)
+        if (!useSimulationStore.getState().isRunning) {
+          if (activeProject) toggleSimulation(activeProject)
+          setSimOpen(true)
+        } else {
+          setSimOpen((prev) => !prev)
+        }
         return
       }
       if (mod && event.key.toLowerCase() === 'j') {
@@ -446,6 +459,10 @@ export function EditorPage() {
         }
         if (ercOpen) {
           setErcOpen(false)
+          return
+        }
+        if (simOpen) {
+          setSimOpen(false)
           return
         }
         if (pendingPlacement) {
@@ -607,12 +624,20 @@ export function EditorPage() {
         simError={simError}
         onToggleSim={() => {
           useNexoSession.getState().continueWork()
-          if (project) toggleSimulation(project)
+          simTriggerRef.current = document.activeElement as HTMLElement | null
+          setErcOpen(false)
+          if (!isSimRunning) {
+            if (project) toggleSimulation(project)
+            setSimOpen(true)
+          } else {
+            setSimOpen((prev) => !prev)
+          }
         }}
         diagnosticsOpen={ercOpen}
         onToggleDiagnostics={() => {
           useNexoSession.getState().continueWork()
           ercTriggerRef.current = document.activeElement as HTMLElement | null
+          setSimOpen(false)
           setErcOpen((prev) => !prev)
         }}
         ercViolationsCount={ercViolationsCount}
@@ -946,6 +971,7 @@ export function EditorPage() {
 
               <NexoScene
                 mode="lab"
+                activeTool={activeCadTool}
                 {...(snapshot ? { snapshot } : {})}
                 actions={actions}
                 onReady={onSceneReady}
@@ -1152,6 +1178,23 @@ export function EditorPage() {
             triggerRef={ercTriggerRef}
           />
         )}
+        {simOpen && (
+          <SimulationOverlayPanel
+            open={simOpen}
+            onClose={() => setSimOpen(false)}
+            project={project ?? null}
+            selectedId={snapshot?.selectedId ?? null}
+            onLocateComponent={(id) => {
+              controllerRef.current?.select(id)
+              sceneRef.current?.locateProject(id)
+            }}
+            onToggleSimulation={() => {
+              useNexoSession.getState().continueWork()
+              if (project) toggleSimulation(project)
+            }}
+            triggerRef={simTriggerRef}
+          />
+        )}
         {commandPaletteOpen && (
           <CommandPalette
             open={commandPaletteOpen}
@@ -1160,7 +1203,13 @@ export function EditorPage() {
             onLoadTemplate={loadTemplateById}
             onToggleSim={() => {
               useNexoSession.getState().continueWork()
-              if (project) toggleSimulation(project)
+              setErcOpen(false)
+              if (!isSimRunning) {
+                if (project) toggleSimulation(project)
+                setSimOpen(true)
+              } else {
+                setSimOpen((prev) => !prev)
+              }
             }}
             onSetView={(newView) => {
               useNexoSession.getState().continueWork()

@@ -12,8 +12,8 @@ describe('parseAndNormalizeProject', () => {
         position: { x: 0, y: 0, rotation: 0 },
         params: { resistance: 1000 },
         pins: [
-          { pinId: 'pin1', type: 'passive', netId: null },
-          { pinId: 'pin2', type: 'passive', netId: null },
+          { pinId: 'a', type: 'passive', netId: null },
+          { pinId: 'b', type: 'passive', netId: null },
         ],
       },
       {
@@ -22,16 +22,16 @@ describe('parseAndNormalizeProject', () => {
         position: { x: 4, y: 0, rotation: 0 },
         params: { resistance: 2000 },
         pins: [
-          { pinId: 'pin1', type: 'passive', netId: null },
-          { pinId: 'pin2', type: 'passive', netId: null },
+          { pinId: 'a', type: 'passive', netId: null },
+          { pinId: 'b', type: 'passive', netId: null },
         ],
       },
     )
     base.wires = [
       {
         id: 'W1',
-        from: { componentId: 'R1', pinId: 'pin2' },
-        to: { componentId: 'R2', pinId: 'pin1' },
+        from: { componentId: 'R1', pinId: 'b' },
+        to: { componentId: 'R2', pinId: 'a' },
       },
     ]
 
@@ -59,6 +59,32 @@ describe('parseAndNormalizeProject', () => {
       pins: [],
     })
     expect(parseAndNormalizeProject(unknownType).ok).toBe(false)
+
+    const badPin = createEmptyProject('bad-pin', 'Bad Pin')
+    badPin.components.push({
+      id: 'R1',
+      typeId: 'resistor',
+      position: { x: 0, y: 0, rotation: 0 },
+      params: { resistance: 1000 },
+      pins: [
+        { pinId: 'pin1', type: 'passive', netId: null },
+        { pinId: 'pin2', type: 'passive', netId: null },
+      ],
+    })
+    expect(parseAndNormalizeProject(badPin).ok).toBe(false)
+
+    const badParam = createEmptyProject('bad-param', 'Bad Param')
+    badParam.components.push({
+      id: 'R1',
+      typeId: 'resistor',
+      position: { x: 0, y: 0, rotation: 0 },
+      params: { resistance: -100 },
+      pins: [
+        { pinId: 'a', type: 'passive', netId: null },
+        { pinId: 'b', type: 'passive', netId: null },
+      ],
+    })
+    expect(parseAndNormalizeProject(badParam).ok).toBe(false)
   })
 
   it('rechaza IDs duplicados de componentes o cables hacia pines inexistentes', () => {

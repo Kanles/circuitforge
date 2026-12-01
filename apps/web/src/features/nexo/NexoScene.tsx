@@ -6,6 +6,7 @@ export type { ProjectSceneActions, SceneAPI } from './scene'
 
 export interface NexoSceneProps {
   mode: 'hero' | 'lab'
+  activeTool?: 'select' | 'wire' | 'probe'
   snapshot?: ProjectSnapshot
   actions?: ProjectSceneActions
   onReady?: (api: SceneAPI | null) => void
@@ -13,16 +14,25 @@ export interface NexoSceneProps {
 }
 
 /** The route owns project state; this host owns only its progressively loaded scene. */
-function NexoSceneComponent({ mode, snapshot, actions, onReady, className }: NexoSceneProps) {
+function NexoSceneComponent({
+  mode,
+  activeTool = 'select',
+  snapshot,
+  actions,
+  onReady,
+  className,
+}: NexoSceneProps) {
   const hostRef = useRef<HTMLDivElement>(null)
   const apiRef = useRef<SceneAPI | null>(null)
   const modeRef = useRef(mode)
+  const activeToolRef = useRef(activeTool)
   const snapshotRef = useRef(snapshot)
   const actionsRef = useRef(actions)
   const onReadyRef = useRef(onReady)
   const [loadError, setLoadError] = useState(false)
 
   modeRef.current = mode
+  activeToolRef.current = activeTool
   snapshotRef.current = snapshot
   actionsRef.current = actions
   onReadyRef.current = onReady
@@ -53,6 +63,7 @@ function NexoSceneComponent({ mode, snapshot, actions, onReady, className }: Nex
         if (cancelled) return
         ownedApi = createElectronicsScene(host, forwardingActions)
         ownedApi.setMode(modeRef.current)
+        ownedApi.setActiveTool(activeToolRef.current)
         if (snapshotRef.current) ownedApi.updateProject(snapshotRef.current)
         apiRef.current = ownedApi
       } catch {
@@ -87,6 +98,10 @@ function NexoSceneComponent({ mode, snapshot, actions, onReady, className }: Nex
   useEffect(() => {
     apiRef.current?.setMode(mode)
   }, [mode])
+
+  useEffect(() => {
+    apiRef.current?.setActiveTool(activeTool)
+  }, [activeTool])
 
   return (
     <div ref={hostRef} className={className}>

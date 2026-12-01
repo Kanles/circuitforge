@@ -1,5 +1,6 @@
 import type { Component } from '@circuitforge/netlist'
 import type React from 'react'
+import { formatComponentName, formatPinLabel } from '@/features/nexo/spanishLabels'
 import { useSimulationStore } from '@/features/simulation/useSimulationStore'
 
 export interface ProbeCalloutHUDProps {
@@ -21,11 +22,13 @@ export const ProbeCalloutHUD: React.FC<ProbeCalloutHUDProps> = ({ component, act
         : undefined
   const powerW = result?.ok ? result.power[component.id] : undefined
 
+  const compName = formatComponentName(component)
+
   return (
-    <aside className="cf-probe-hud" aria-label={`Sonda en ${component.id}`}>
+    <aside className="cf-probe-hud" aria-label={`Sonda en ${compName}`}>
       <div className="cf-probe-head">
         <span className="cf-probe-dot" />
-        <strong>Sonda: {component.id}</strong>
+        <strong>Sonda: {compName}</strong>
         <span>{isRunning ? 'En vivo' : 'Pausa'}</span>
       </div>
       {!result?.ok ? (
@@ -49,7 +52,8 @@ export const ProbeCalloutHUD: React.FC<ProbeCalloutHUDProps> = ({ component, act
             return (
               <div key={pin.pinId} className="cf-probe-row">
                 <span>
-                  {pin.pinId} ({pin.netId ?? 'NC'})
+                  {formatPinLabel(pin.pinId)}
+                  {pin.netId ? '' : ' (Sin conectar)'}
                 </span>
                 <strong>{v !== undefined ? `${v.toFixed(3)} V` : '—'}</strong>
               </div>

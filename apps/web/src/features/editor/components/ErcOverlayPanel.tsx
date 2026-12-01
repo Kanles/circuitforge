@@ -2,6 +2,7 @@ import type { Project } from '@circuitforge/netlist'
 import type { Violation } from '@circuitforge/validation'
 import type React from 'react'
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { formatComponentName } from '@/features/nexo/spanishLabels'
 import {
   IconErrorOctagon,
   IconLocateTarget,
@@ -212,6 +213,18 @@ const ErcOverlayPanelComponent: React.FC<ErcOverlayPanelProps> = ({
             <ul className="cf-erc-list">
               {ordered.map((v, idx) => {
                 const targetComp = resolveTargetComponent(v, project)
+                const compObj = targetComp
+                  ? project?.components.find((c) => c.id === targetComp)
+                  : undefined
+                const targetName = targetComp
+                  ? formatComponentName(compObj, targetComp)
+                  : null
+                const compObjById = v.componentId
+                  ? project?.components.find((c) => c.id === v.componentId)
+                  : undefined
+                const componentLabel = v.componentId
+                  ? formatComponentName(compObjById, v.componentId)
+                  : null
                 const isSelected = activeIndex === idx || (targetComp !== null && selectedId === targetComp)
                 return (
                   <li
@@ -235,10 +248,10 @@ const ErcOverlayPanelComponent: React.FC<ErcOverlayPanelProps> = ({
 
                     <p className="cf-erc-message">{v.message}</p>
 
-                    {(v.componentId || v.netId) && (
+                    {(componentLabel || v.netId) && (
                       <div className="cf-erc-targets">
-                        {v.componentId && <span className="cf-erc-chip">Pieza: {v.componentId}</span>}
-                        {v.netId && <span className="cf-erc-chip">Red: {v.netId}</span>}
+                        {componentLabel && <span className="cf-erc-chip">Pieza: {componentLabel}</span>}
+                        {v.netId && <span className="cf-erc-chip">Conexión del circuito</span>}
                       </div>
                     )}
 
@@ -246,7 +259,7 @@ const ErcOverlayPanelComponent: React.FC<ErcOverlayPanelProps> = ({
                       <strong>Recomendación:</strong> {RULE_ADVICE[v.rule]}
                     </p>
 
-                    {targetComp && (
+                    {targetComp && targetName && (
                       <div className="cf-erc-card-actions">
                         <button
                           type="button"
@@ -257,7 +270,7 @@ const ErcOverlayPanelComponent: React.FC<ErcOverlayPanelProps> = ({
                           }}
                         >
                           <IconLocateTarget size={13} />
-                          <span>Enfocar {targetComp} en lienzo</span>
+                          <span>Enfocar {targetName} en lienzo</span>
                         </button>
                       </div>
                     )}

@@ -6,6 +6,7 @@ import {
 } from '@circuitforge/netlist'
 import { useId, useState } from 'react'
 import { useNexoSession } from './session'
+import { formatComponentName, formatPinLabel } from './spanishLabels'
 import './breadboard-controls.css'
 
 const RAILS = [
@@ -106,14 +107,14 @@ export function BreadboardContacts({ component, pending, onPin }: BreadboardCont
       </div>
       <p id={`${id}-selection`} className="nx-breadboard-selection" role="status">
         <strong>
-          {component.id}.{pinId}
+          {formatComponentName(component)} · {formatPinLabel(pinId)}
         </strong>
-        <span>Red actual: {terminal?.netId ?? 'sin conectar'}</span>
+        <span>Estado: {terminal?.netId ? 'Conectado en el circuito' : 'Sin conectar aún'}</span>
       </p>
       <p id={`${id}-group`}>
         {bank === 'rail'
-          ? 'Riel continuo: sus 30 contactos están unidos internamente. Sin alimentación por defecto; + y − son etiquetas, no una fuente de tensión.'
-          : `Regleta de la fila ${row}: ${group?.pinIds.join(', ') ?? 'grupo no disponible'}. Estos cinco contactos están unidos internamente; el canal central separa a–e de f–j.`}
+          ? 'Riel lateral continuo: sus 30 orificios están unidos por dentro en línea recta para repartir energía (+) o tierra (−). Los signos + y − son solo etiquetas guía; no dan voltaje hasta que conectes una fuente.'
+          : `Estos 5 orificios (${group?.pinIds.join(', ') ?? 'de la fila'}) están conectados por dentro entre sí: todo lo que conectes aquí comparte el mismo punto eléctrico. El canal del centro separa la mitad superior (a–e) de la inferior (f–j).`}
       </p>
       <button
         type="button"
@@ -123,19 +124,23 @@ export function BreadboardContacts({ component, pending, onPin }: BreadboardCont
         aria-describedby={`${id}-selection ${id}-group`}
         onClick={() => onPin(component.id, pinId)}
       >
-        Conectar {component.id}.{pinId}
+        {isPending
+          ? 'Cancelar conexión desde aquí'
+          : pending
+            ? 'Conectar aquí como destino'
+            : `Conectar ${formatPinLabel(pinId)}`}
       </button>
       {pending && (
         <p>
-          Origen pendiente: {pending.componentId}.{pending.pinId}.
+          Conectando desde: {formatPinLabel(pending.pinId)}.
           {isPending
-            ? ' Elige otro destino o cancela la conexión.'
-            : ' Este contacto será el destino.'}
+            ? ' Elige otro orificio o terminal para terminar el cable, o pulsa de nuevo para cancelar.'
+            : ' Pulsa el botón de arriba para unir el cable aquí.'}
         </p>
       )}
       <p className="nx-muted">
-        Superponer piezas no conecta sus terminales. Las uniones internas no son cables; conecta
-        cada terminal a un contacto explícitamente. Sin simulación eléctrica.
+        Superponer piezas no conecta sus terminales automáticamente: usa el montaje en protoboard o
+        conecta cada terminal con un cable.
       </p>
     </section>
   )

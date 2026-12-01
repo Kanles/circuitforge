@@ -521,6 +521,17 @@ function findGroundNode(project: Project, pinNet: Map<string, string>): string |
  * @returns The solver result with voltages, currents, and power.
  */
 export function solveDC(project: Project): DCResult {
+  try {
+    return solveDCInternal(project)
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Error inesperado en el solver DC.',
+    }
+  }
+}
+
+function solveDCInternal(project: Project): DCResult {
   const pinNet = buildPinNetMap(project)
   const elements = extractElements(project, pinNet)
 
@@ -760,6 +771,6 @@ export function solveDC(project: Project): DCResult {
     voltages,
     currents,
     power,
-    sourceIds: vsources.map((v) => v.id),
+    sourceIds: vsources.filter((v) => !v.id.endsWith('_vd')).map((v) => v.id),
   }
 }

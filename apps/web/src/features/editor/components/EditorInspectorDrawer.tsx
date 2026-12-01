@@ -16,8 +16,11 @@ import { ComponentParameters } from '@/features/nexo/ComponentParameters'
 import { ComponentPreview } from '@/features/nexo/ComponentPreview'
 import type { ProjectController } from '@/features/nexo/projectController'
 import { useNexoSession } from '@/features/nexo/session'
-import { formatPinLabel, formatPinTypeLabel } from '@/features/nexo/spanishLabels'
-import { SimulationInspectorPanel } from '@/features/simulation/SimulationInspectorPanel'
+import {
+  formatComponentName,
+  formatPinLabel,
+  formatPinTypeLabel,
+} from '@/features/nexo/spanishLabels'
 import { CATALOG_INDEX, CATEGORY_LABELS, type CatalogFixture } from '@/lib/fixtures/components'
 import { SegmentedControl } from './SegmentedControl'
 
@@ -229,7 +232,9 @@ const EditorInspectorDrawerComponent: FC<EditorInspectorDrawerProps> = ({
                   ok: false,
                   error: 'El proyecto aún no está disponible.',
                 }
-                if (result.ok) setMessage(`Parámetro de ${selected.id} actualizado.`)
+                if (result.ok) {
+                  setMessage(`Parámetro de ${formatComponentName(selected)} actualizado.`)
+                }
                 return result
               }}
             />
@@ -250,7 +255,11 @@ const EditorInspectorDrawerComponent: FC<EditorInspectorDrawerProps> = ({
                     ok: false,
                     error: 'El proyecto aún no está disponible.',
                   }
-                  if (result.ok) setMessage(`${selected.id} montado en ${boardId}.${anchor}.`)
+                  if (result.ok) {
+                    setMessage(
+                      `${formatComponentName(selected)} montado en Protoboard (${formatPinLabel(anchor)}).`,
+                    )
+                  }
                   return result
                 }}
                 onUnmount={() => {
@@ -259,17 +268,11 @@ const EditorInspectorDrawerComponent: FC<EditorInspectorDrawerProps> = ({
                     ok: false,
                     error: 'El proyecto aún no está disponible.',
                   }
-                  if (result.ok) setMessage(`${selected.id} desmontado del protoboard.`)
+                  if (result.ok) {
+                    setMessage(`${formatComponentName(selected)} desmontado de la protoboard.`)
+                  }
                   return result
                 }}
-              />
-            )}
-
-            {project && (
-              <SimulationInspectorPanel
-                key={`sim-${selected.id}`}
-                component={selected}
-                project={project}
               />
             )}
 

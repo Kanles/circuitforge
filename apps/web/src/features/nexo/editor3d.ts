@@ -63,6 +63,7 @@ export interface ProjectLayer {
   update(snapshot: ProjectSnapshot): void
   updateSimulation(result: SolverResult | null): void
   setActive(active: boolean): void
+  setTool?(tool: 'select' | 'wire' | 'probe'): void
   cancelGesture(): void
   screenToProject(clientX: number, clientY: number): { x: number; y: number } | null
   setPlacementPreview(
@@ -263,6 +264,7 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
   let active = false
   let disposed = false
   let placementMode = false
+  let activeTool: 'select' | 'wire' | 'probe' = 'select'
   let gesture: Gesture | null = null
   let wireSignature = ''
   const smoothTargets = new Map<THREE.Object3D, THREE.Vector3>()
@@ -754,6 +756,20 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
     event.preventDefault()
     event.stopImmediatePropagation()
 
+    if (activeTool === 'probe') {
+      options.onSelect(hit.componentId)
+      return
+    }
+
+    if (activeTool === 'wire') {
+      if (hit.pin) {
+        options.onPin(hit.pin)
+      } else {
+        options.onSelect(hit.componentId)
+      }
+      return
+    }
+
     if (snapshot?.wiring.pending && hit.pin) {
       options.onPin(hit.pin)
       activeWireGroup.visible = false
@@ -1074,6 +1090,10 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
     } else {
       if (hit?.componentId) {
         if (hoveredWireId !== null) applyWireHighlight(selectedWireId, null)
+        if (activeTool === 'probe') {
+          setCanvasCursor('help')
+          return
+        }
         const comp = snapshot?.project.components.find((c) => c.id === hit.componentId)
         if (comp && INTERACTIVE_TYPES.has(comp.typeId)) {
           setCanvasCursor('pointer')
@@ -1191,6 +1211,11 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
       active = value
       root.visible = value
       invalidate()
+    },
+    setTool(tool) {
+      if (disposed) return
+      activeTool = tool
+      if (tool !== 'select' && gesture) cancelGesture()
     },
     cancelGesture,
     screenToProject(clientX, clientY) {

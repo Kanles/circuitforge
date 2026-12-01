@@ -30,7 +30,10 @@ export function computeCircuitSignature(project: ThumbnailProjectInput): string 
     })
     .join('|')
   const wires = (project.wires ?? [])
-    .map((w) => `${w.id}:${w.from.componentId}.${w.from.pinId}->${w.to.componentId}.${w.to.pinId}`)
+    .map(
+      (w) =>
+        `${w.id}:${w.from.componentId}.${w.from.pinId}->${w.to.componentId}.${w.to.pinId}@${w.color ?? ''}`,
+    )
     .join('|')
   const nets = project.nets
     .map((n) => `${n.id}:${n.pins.map((p) => `${p.componentId}.${p.pinId}`).join(',')}`)

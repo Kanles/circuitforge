@@ -15,6 +15,8 @@ import { join } from 'node:path'
 
 const ROOT = process.cwd()
 
+const VITEST_BIN = join(ROOT, 'apps', 'web', 'node_modules', 'vitest', 'vitest.mjs')
+
 const GATES = [
   {
     name: 'Gate 1: Lint & Code Style Check (Biome)',
@@ -40,14 +42,24 @@ const GATES = [
     ],
   },
   {
-    name: 'Gate 3: Vitest Test Suite Execution',
+    name: 'Gate 3a: Vitest (@circuitforge/netlist)',
     cmd: process.execPath,
-    args: [
-      join(ROOT, 'apps', 'web', 'node_modules', 'vitest', 'vitest.mjs'),
-      'run',
-      '--config',
-      join(ROOT, 'apps', 'web', 'vite.config.ts'),
-    ],
+    args: [VITEST_BIN, 'run', '--root', join(ROOT, 'packages', 'netlist')],
+  },
+  {
+    name: 'Gate 3b: Vitest (@circuitforge/solver)',
+    cmd: process.execPath,
+    args: [VITEST_BIN, 'run', '--root', join(ROOT, 'packages', 'solver')],
+  },
+  {
+    name: 'Gate 3c: Vitest (@circuitforge/validation)',
+    cmd: process.execPath,
+    args: [VITEST_BIN, 'run', '--root', join(ROOT, 'packages', 'validation')],
+  },
+  {
+    name: 'Gate 3d: Vitest (@circuitforge/web)',
+    cmd: process.execPath,
+    args: [VITEST_BIN, 'run', '--config', join(ROOT, 'apps', 'web', 'vite.config.ts')],
   },
   {
     name: 'Gate 4: Vite Production Build (@circuitforge/web)',
@@ -79,6 +91,7 @@ for (let i = 0; i < GATES.length; i++) {
   const result = spawnSync(gate.cmd, gate.args, {
     cwd: ROOT,
     stdio: 'inherit',
+    shell: process.platform === 'win32' && gate.cmd.endsWith('.cmd'),
     env: { ...process.env, CI: 'true' },
   })
 
