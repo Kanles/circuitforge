@@ -1,5 +1,7 @@
 # Indicaciones para Agente Gemini — Modificaciones Frontend (Compactación Visual)
 
+> **Dirección de diseño obligatoria:** leer primero [`docs/branding/BRAND.md`](../branding/BRAND.md) y `docs/branding-references/NUEVA_COMPOSICION.md`. Toda modificación visual debe seguir la identidad *Precision Playground*.
+
 > **Basado en skills:** `development/senior-frontend`, `creative-design/frontend-design`, `creative-design/ui-ux-pro-max`, `web-development/react-best-practices`, `web-development/react-component-performance`, `web-development/zustand-store-ts`, `development/software-architecture`, `development/verification-before-completion`.
 
 ## Objetivo

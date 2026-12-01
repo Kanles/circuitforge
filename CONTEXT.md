@@ -74,3 +74,4 @@
 2. Revisar `git status` y `git log -n 5 --oneline`.
 3. Antes de modificar UI o 3D, leer los archivos destino y mantener las funciones puras desacopladas de React.
 4. Validar cambios con `node scripts/verify.mjs` y, si hay cambios visuales/3D, probar en navegador sobre `vite preview` (`1920×1080`, `1440×900`, `1366×768`).
+5. **Dirección de diseño:** leer [`docs/branding/BRAND.md`](docs/branding/BRAND.md) antes de cualquier cambio visual. La identidad es *Precision Playground*: paleta navy `#0F172A` + cian `#22D3EE` + ámbar `#F59E0B` + violeta `#8B5CF6`, tipografía Barlow Condensed / Barlow / JetBrains Mono, landing interactiva con login/registro arriba a la derecha y editor compacto (stage ≥840px). Análisis y referencias en `docs/branding-references/`.

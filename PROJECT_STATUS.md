@@ -198,6 +198,17 @@ Tras filtrar las categorías ajenas (móvil nativo, otros frameworks como Vue/An
 
 ---
 
+## 6. Dirección de Diseño y Marca (Nueva)
+
+- **Documento maestro:** [`docs/branding/BRAND.md`](docs/branding/BRAND.md) — identidad *Precision Playground*, paleta, tipografía, composición de landing y editor compacto.
+- **Referencias descargadas:** `docs/branding-references/` (Pinterest + Learn ESP32: HTML/CSS/JS).
+- **Análisis detallado:** `docs/branding-references/NUEVA_COMPOSICION.md`.
+- **Instrucciones para agentes:** `docs/agent-instructions/frontend-modifications.md` y `docs/agent-instructions/system-functions.md`.
+- **Prompt de diseño:** ver sección 9 de `BRAND.md`.
+- **Estado:** Aplicación en curso; verificar `node scripts/verify.mjs` 5/5 tras cada cambio visual.
+
+---
+
 ## 6. Próximo Paso
 
 - **Estado:** **Compactación visual del shell CAD + Bloques A/B/C + Estabilización 3D/MNA/ERC completados y validados** (`node scripts/verify.mjs` **8/8 gates en verde** en `12.98s`, e inspección visual en Chromium a `1920×1080`, `1440×900` y `1366×768` con `0` errores de consola, `0` peticiones fallidas y `0` scrollbars horizontales).
