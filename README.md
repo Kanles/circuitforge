@@ -9,8 +9,6 @@ Plataforma web para diseño de circuitos electrónicos en 3D, validación eléct
 - [`packages/solver`](packages/solver) (`@circuitforge/solver`): Solver DC basado en Análisis Nodal Modificado (MNA), exportación de netlist SPICE y pruebas de aceptación.
 - [`packages/validation`](packages/validation) (`@circuitforge/validation`): Reglas de validación ERC (Electrical Rules Check) para componentes, pines y cables.
 - [`scripts`](scripts): Scripts de verificación (`verify.mjs` y `check-bundle-budget.mjs`).
-- [`docs/branding/BRAND.md`](docs/branding/BRAND.md): Guía de marca y diseño (*Precision Playground*) — paleta, tipografía, composición de landing y editor.
-- [`docs/branding-references/`](docs/branding-references/): Referencias visuales descargadas y análisis (Pinterest + Learn ESP32).
 
 ## Requisitos
 
