@@ -28,6 +28,9 @@ const FOOTPRINTS: Readonly<Record<string, readonly MountFootprintPin[]>> = Objec
   bjt_npn: Object.freeze(
     ['base', 'collector', 'emitter'].map((pinId, dx) => Object.freeze({ pinId, dx, dz: 0 })),
   ),
+  potentiometer: Object.freeze(
+    ['a', 'wiper', 'b'].map((pinId, dx) => Object.freeze({ pinId, dx, dz: 0 })),
+  ),
 })
 export const MOUNT_ELEVATION = 0.555
 export const getMountFootprint = (typeId: string): readonly MountFootprintPin[] | undefined =>

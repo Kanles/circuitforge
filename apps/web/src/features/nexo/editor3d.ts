@@ -85,6 +85,7 @@ interface ModelEntry {
   modelSignature: string
   mounted?: MountedGeometry
   terminals: THREE.Group
+  posed?: boolean
 }
 
 interface Gesture {
@@ -438,12 +439,16 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
     const isActiveDrag = gesture?.componentId === component.id && gesture.moved
     const targetY = gesture?.componentId === component.id ? gesture.elevation : pose.y
     const targetVec = new THREE.Vector3(pose.x, targetY, pose.z)
-    if (isActiveDrag) {
+    if (
+      isActiveDrag ||
+      (entry.posed && entry.model.group.position.distanceToSquared(targetVec) > 1e-6)
+    ) {
       scheduleSmoothMove(entry.model.group, targetVec)
     } else {
       smoothTargets.delete(entry.model.group)
       entry.model.group.position.copy(targetVec)
     }
+    entry.posed = true
     entry.model.group.rotation.y = pose.rotation
   }
 
@@ -587,7 +592,7 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
       addDupontCap(wireGroup, from, curve.getTangent(0), netId)
       addDupontCap(wireGroup, to, curve.getTangent(1).negate(), netId)
 
-      const hitWire = new THREE.Mesh(new THREE.TubeGeometry(curve, 18, 0.115, 6, false), hitMaterial)
+      const hitWire = new THREE.Mesh(new THREE.TubeGeometry(curve, 18, 0.145, 6, false), hitMaterial)
       hitWire.name = `Hit cable · ${netId}`
       hitWire.userData = { wireId: netId, isWireHit: true }
       wireGroup.add(hitWire)
@@ -741,10 +746,20 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
     if (!active || disposed || placementMode || gesture || event.button !== 0 || !event.isPrimary)
       return
     const hit = pick(event)
-    if (!hit) {
+    if (activeTool !== 'wire' && activeTool !== 'probe' && !(snapshot?.wiring.pending && hit?.pin)) {
       const wireId = pickWire(event)
-      applyWireHighlight(wireId)
-      options.onSelectWire?.(wireId)
+      if (wireId) {
+        event.preventDefault()
+        event.stopImmediatePropagation()
+        applyWireHighlight(wireId)
+        options.onSelectWire?.(wireId)
+        options.onSelect(null)
+        return
+      }
+    }
+    if (!hit) {
+      applyWireHighlight(null)
+      options.onSelectWire?.(null)
       options.onSelect(null)
       return // A blank canvas still belongs to OrbitControls.
     }
@@ -1088,23 +1103,25 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
         updateActiveWire(root.worldToLocal(point))
       }
     } else {
+      if (activeTool !== 'probe' && activeTool !== 'wire') {
+        const wireId = pickWire(event)
+        if (wireId !== hoveredWireId) {
+          applyWireHighlight(selectedWireId, wireId)
+        }
+        if (wireId) {
+          setCanvasCursor('pointer')
+          return
+        }
+      } else if (hoveredWireId !== null) {
+        applyWireHighlight(selectedWireId, null)
+      }
       if (hit?.componentId) {
-        if (hoveredWireId !== null) applyWireHighlight(selectedWireId, null)
         if (activeTool === 'probe') {
           setCanvasCursor('help')
           return
         }
         const comp = snapshot?.project.components.find((c) => c.id === hit.componentId)
         if (comp && INTERACTIVE_TYPES.has(comp.typeId)) {
-          setCanvasCursor('pointer')
-          return
-        }
-      } else {
-        const wireId = pickWire(event)
-        if (wireId !== hoveredWireId) {
-          applyWireHighlight(selectedWireId, wireId)
-        }
-        if (wireId) {
           setCanvasCursor('pointer')
           return
         }
@@ -1145,16 +1162,23 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
       ) {
         cancelGesture()
       }
+      const previousPositions = new Map<string, THREE.Vector3>()
       for (const [id, entry] of models) {
         const component = next.project.components.find((item) => item.id === id)
+        const isMounted = component
+          ? next.project.mounts?.some((mount) => mount.componentId === component.id)
+          : false
         const signature = component
           ? JSON.stringify([
               component.typeId,
               Object.entries(component.params).sort(([a], [b]) => compare(a, b)),
-              next.project.mounts?.find((mount) => mount.componentId === component.id) ?? null,
+              Boolean(isMounted),
             ])
           : ''
         if (!component || signature !== entry.modelSignature) {
+          if (component && entry.posed && component.typeId === entry.typeId) {
+            previousPositions.set(id, entry.model.group.position.clone())
+          }
           componentsRoot.remove(entry.model.group)
           entry.mounted?.dispose()
           entry.model.dispose()
@@ -1167,6 +1191,8 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
         let entry = models.get(component.id)
         if (!entry) {
           const model = createProjectModel(component.typeId, component.params)
+          const prevPos = previousPositions.get(component.id)
+          if (prevPos) model.group.position.copy(prevPos)
           model.group.traverse((child) => {
             child.userData.componentId = component.id
             // The analytic plane handles these dense contacts in one query.
@@ -1185,8 +1211,9 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
             modelSignature: JSON.stringify([
               component.typeId,
               Object.entries(component.params).sort(([a], [b]) => compare(a, b)),
-              mount ?? null,
+              Boolean(mount),
             ]),
+            posed: Boolean(prevPos),
             ...(mount ? { mounted: createMountedGeometry(model) } : {}),
           }
           models.set(component.id, entry)

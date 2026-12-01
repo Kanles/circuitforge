@@ -105,9 +105,14 @@ describe('transactional mounting and parameters', () => {
     state().redo()
     const pose = resolveMountedPose(project(), child)
     expect(state().unmountComponent(child).ok).toBe(true)
+    const boardComp = project().components.find((item) => item.id === board)
     expect(project().components.find((item) => item.id === child)).toMatchObject({
-      position: { x: pose?.x, y: pose?.y, rotation: pose?.rotation },
-      elevation: pose?.elevation,
+      position: {
+        x: pose?.x,
+        y: (boardComp?.position.y ?? 0) + 180,
+        rotation: pose?.rotation,
+      },
+      elevation: 0,
     })
     expect(project().mounts).toEqual([])
     state().undo()

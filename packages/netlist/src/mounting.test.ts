@@ -35,6 +35,7 @@ describe('canonical mechanical mounts', () => {
     'inductor',
     'ldr',
     'bjt_npn',
+    'potentiometer',
   ])('mounts ALL pins of %s without adding physical cables', (typeId) => {
     const base = fixture(typeId)
     const before = JSON.stringify(base)

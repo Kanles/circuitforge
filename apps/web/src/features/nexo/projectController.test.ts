@@ -58,9 +58,7 @@ describe('project controller', () => {
     expect(state().project.mounts?.[0]?.anchorContactId).toBe('a10')
     expect(controller.unmountComponent(child)).toEqual({ ok: true })
     expect(state().project.mounts ?? []).toHaveLength(0)
-    expect(state().project.components.find((item) => item.id === child)?.elevation).toBeGreaterThan(
-      0,
-    )
+    expect(state().project.components.find((item) => item.id === child)?.elevation).toBe(0)
   })
 
   it('updates validated parameters with one publication and one history record', () => {

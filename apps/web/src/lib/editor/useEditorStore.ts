@@ -412,6 +412,10 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       return { ok: true }
     try {
       const base = materializeWires(history.present)
+      const currentMount = base.mounts?.find((item) => item.componentId === componentId)
+      const board = currentMount
+        ? base.components.find((item) => item.id === currentMount.boardId)
+        : undefined
       const pose = resolveMountedPose(base, componentId)
       if (!pose) throw new Error('Montaje inválido.')
       const next = safeCandidate({
@@ -421,8 +425,12 @@ export const useEditorStore = create<EditorState>((set, get) => ({
           item.id === componentId
             ? {
                 ...item,
-                position: { x: pose.x, y: pose.y, rotation: pose.rotation },
-                elevation: pose.elevation,
+                position: {
+                  x: pose.x,
+                  y: board ? board.position.y + 180 : pose.y,
+                  rotation: pose.rotation,
+                },
+                elevation: 0,
               }
             : item,
         ),
