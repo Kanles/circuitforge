@@ -57,10 +57,10 @@ Tras filtrar las categorías ajenas (móvil nativo, otros frameworks como Vue/An
 | `web-development/zod-validation-expert` | Validación Zod | Requiere librería `zod` no instalada en el monorepo | Baja | — | **No requerida** — Se aplica validación TS estricta nativa (`typescript-pro`) sin añadir deps |
 | `creative-design/tailwind-patterns` | Tailwind CSS v4 | El proyecto usa CSS nativo con `tokens.css` (sin `@import "tailwindcss"` en `main.tsx`) | Baja | — | **No requerida** — Mantener CSS modular nativo por ruta para respetar `index-*.css ≤ 60 KB` |
 
-### Agentes de Referencia (`agents/`)
-- **`frontend-developer`** (`agents/frontend-developer.md`): Arquitectura React, memoización, accesibilidad y presupuestos.
-- **`component-reviewer`** (`agents/component-reviewer.md`): Consistencia de interfaces y estructura de componentes.
-- **`build-checker`** (`agents/build-checker.md`): Compilación limpia, resolución de imports y despliegue seguro.
+### Agentes de Referencia (`docs/agents/`)
+- **`frontend-developer`** (`docs/agents/frontend-developer.md`): Arquitectura React, memoización, accesibilidad y presupuestos.
+- **`component-reviewer`** (`docs/agents/component-reviewer.md`): Consistencia de interfaces y estructura de componentes.
+- **`build-checker`** (`docs/agents/build-checker.md`): Compilación limpia, resolución de imports y despliegue seguro.
 
 ---
 

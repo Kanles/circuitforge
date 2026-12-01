@@ -12,8 +12,8 @@ las tareas. Sin esto, un colaborador (o el CI) pierde horas redescubriéndolas.
 
 | Herramienta | Versión | Ruta real |
 |---|---|---|
-| Node.js | **24.15.0** | `C:\Program Files\nodejs\node.exe` |
-| pnpm | **11.23.0** | `C:\Program Files\nodejs\pnpm.CMD` (vía corepack) |
+| Node.js | **22.15.0** | `C:\Users\<user>\AppData\Local\node22\node.exe` (o `C:\Program Files\nodejs\node.exe` si se instala LTS 22) |
+| pnpm | **11.23.0** | instalado globalmente vía npm de Node 22 (`npm install -g pnpm@11.23.0`) |
 | Git | **2.54.0** | `C:\Program Files\Git\cmd\git.exe` |
 | TypeScript | 5.9.3 | por paquete |
 | Biome | 2.6.3 | raíz del monorepo |
