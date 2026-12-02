@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { SceneAPI } from '@/features/nexo/NexoScene'
+import { SubscriptionPlans } from '@/features/subscription/SubscriptionPlans'
 import { RevealText } from '@/ui/RevealText'
 
 const QUICK_TEMPLATES = [
@@ -263,100 +264,102 @@ export function LandingPage() {
         </div>
 
         <div className="nx-pillars-grid">
-            <article className="nx-pillar-card">
-              <div className="nx-pillar-icon" aria-hidden="true">
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  width="22"
-                  height="22"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.75"
-                >
-                  <rect x="2" y="3" width="20" height="18" rx="2" />
-                  <path d="M7 8h10M7 12h10M7 16h6" />
-                </svg>
-              </div>
-              <h3>Montaje Espacial en Protoboard</h3>
-              <p>
-                Coloca componentes con snap magnético sobre 830 puntos de contacto. Detección física
-                de pines, polaridad visual y cables con curvas dinámicas.
-              </p>
-            </article>
+          <article className="nx-pillar-card">
+            <div className="nx-pillar-icon" aria-hidden="true">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                width="22"
+                height="22"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.75"
+              >
+                <rect x="2" y="3" width="20" height="18" rx="2" />
+                <path d="M7 8h10M7 12h10M7 16h6" />
+              </svg>
+            </div>
+            <h3>Montaje Espacial en Protoboard</h3>
+            <p>
+              Coloca componentes con snap magnético sobre 830 puntos de contacto. Detección física
+              de pines, polaridad visual y cables con curvas dinámicas.
+            </p>
+          </article>
 
-            <article className="nx-pillar-card">
-              <div className="nx-pillar-icon" aria-hidden="true">
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  width="22"
-                  height="22"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.75"
-                >
-                  <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z" />
-                </svg>
-              </div>
-              <h3>Verificación Eléctrica ERC</h3>
-              <p>
-                Análisis continuo de reglas de diseño: previene sobrecorrientes, cortocircuitos y
-                polaridades invertidas antes de conectar el hardware físico.
-              </p>
-            </article>
+          <article className="nx-pillar-card">
+            <div className="nx-pillar-icon" aria-hidden="true">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                width="22"
+                height="22"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.75"
+              >
+                <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z" />
+              </svg>
+            </div>
+            <h3>Verificación Eléctrica ERC</h3>
+            <p>
+              Análisis continuo de reglas de diseño: previene sobrecorrientes, cortocircuitos y
+              polaridades invertidas antes de conectar el hardware físico.
+            </p>
+          </article>
 
-            <article className="nx-pillar-card">
-              <div className="nx-pillar-icon" aria-hidden="true">
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  width="22"
-                  height="22"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.75"
-                >
-                  <path d="m16 18 6-6-6-6M8 6l-6 6 6 6" />
-                </svg>
-              </div>
-              <h3>Netlist SPICE y Código C++</h3>
-              <p>
-                Generación automática de netlists formales y esqueletos de firmware listos para
-                Arduino IDE o PlatformIO con un solo clic.
-              </p>
-            </article>
-          </div>
+          <article className="nx-pillar-card">
+            <div className="nx-pillar-icon" aria-hidden="true">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                width="22"
+                height="22"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.75"
+              >
+                <path d="m16 18 6-6-6-6M8 6l-6 6 6 6" />
+              </svg>
+            </div>
+            <h3>Netlist SPICE y Código C++</h3>
+            <p>
+              Generación automática de netlists formales y esqueletos de firmware listos para
+              Arduino IDE o PlatformIO con un solo clic.
+            </p>
+          </article>
+        </div>
 
-          <div className="nx-paths">
-            <Link className="nx-button" to="/biblioteca">
-              <span className="cf-btn__roll">
-                <span className="cf-btn__text">Explorar los 73 componentes</span>
-                <span className="cf-btn__text" aria-hidden="true">
-                  Explorar los 73 componentes
-                </span>
+        <SubscriptionPlans />
+
+        <div className="nx-paths">
+          <Link className="nx-button" to="/biblioteca">
+            <span className="cf-btn__roll">
+              <span className="cf-btn__text">Explorar los 73 componentes</span>
+              <span className="cf-btn__text" aria-hidden="true">
+                Explorar los 73 componentes
               </span>
-              <span aria-hidden="true">→</span>
-            </Link>
-            <Link className="nx-button nx-button-primary" to="/editor">
-              <span className="cf-btn__roll">
-                <span className="cf-btn__text">Iniciar laboratorio en blanco</span>
-                <span className="cf-btn__text" aria-hidden="true">
-                  Iniciar laboratorio en blanco
-                </span>
+            </span>
+            <span aria-hidden="true">→</span>
+          </Link>
+          <Link className="nx-button nx-button-primary" to="/editor">
+            <span className="cf-btn__roll">
+              <span className="cf-btn__text">Iniciar laboratorio en blanco</span>
+              <span className="cf-btn__text" aria-hidden="true">
+                Iniciar laboratorio en blanco
               </span>
-              <span aria-hidden="true">→</span>
-            </Link>
-            <Link className="nx-button" to="/proyectos">
-              <span className="cf-btn__roll">
-                <span className="cf-btn__text">Gestionar mis proyectos</span>
-                <span className="cf-btn__text" aria-hidden="true">
-                  Gestionar mis proyectos
-                </span>
+            </span>
+            <span aria-hidden="true">→</span>
+          </Link>
+          <Link className="nx-button" to="/proyectos">
+            <span className="cf-btn__roll">
+              <span className="cf-btn__text">Gestionar mis proyectos</span>
+              <span className="cf-btn__text" aria-hidden="true">
+                Gestionar mis proyectos
               </span>
-              <span aria-hidden="true">→</span>
-            </Link>
-          </div>
+            </span>
+            <span aria-hidden="true">→</span>
+          </Link>
+        </div>
       </section>
 
       {/* ── FOOTER DE IDENTIDAD ─────────────────────────────────────── */}

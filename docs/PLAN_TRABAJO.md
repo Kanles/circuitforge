@@ -55,6 +55,13 @@ Plan derivado de `docs/INSTRUCCIONES_FUNCIONALIDADES_UX.md` y contrastado con el
 
 Registrar en cada fila el comando ejecutado, salida resumida y fecha. No marcar «verificado» sin evidencia nueva. Crear commits pequeños y descriptivos por grupo de tareas, como solicitó el usuario; excluir artefactos ajenos preexistentes.
 
+## Extensiones solicitadas (2026-12-02)
+
+| ID | Tarea | Criterio de aceptación verificable | Estado |
+|---|---|---|---|
+| E1 | Añadir brillo y color editables a los LED con efecto en la escena 3D | El Inspector ofrece opciones de color y nivel de brillo con límites; el parámetro persiste en el proyecto y el modelo cambia su emisión/luz al actualizarse o simular. Pruebas validan color e intensidad. | Verificado: el control genérico de parámetros valida límites y la prueba `actuator3d` comprueba azul, brillo 1.5× y luz puntual. |
+| E2 | Añadir sección de suscripción sin pasarela de pago | La portada muestra plan gratuito y CircuitForge Plus, precio «por definir», estado próximo y ningún checkout/cobro activo. | Verificado por SSR: Plus muestra precio pendiente y CTA deshabilitado; no hay integración de pagos. |
+
 ### Evidencia del checkpoint Fase 1 (2026-12-01)
 
 - `node scripts/verify.mjs`: 8/8 gates, build de producción y bundle budget correctos; lint con advertencias previas de complejidad (no errores).
@@ -75,3 +82,9 @@ Registrar en cada fila el comando ejecutado, salida resumida y fecha. No marcar 
 - Se añadieron cinco lecciones, persistencia de progreso, editor Arduino con resaltado y números de línea, y exportación `.ino` con mapa de pines/inventario derivado del circuito.
 - La carga crítica final queda en 113.35 KB gzip frente al presupuesto de 200 KB. El editor de código y la guía se cargan en chunks diferidos.
 - F3.1/F3.3 y Fase 4 permanecen parciales por las brechas indicadas en las filas; autenticación sigue pendiente de proveedor/API y recorrido visual manual.
+
+### Checkpoint de extensiones (2026-12-02)
+
+- `node scripts/verify.mjs`: 8/8 gates; suite web 1,233 pruebas, build y presupuesto correctos.
+- LED: parámetros de color e intensidad editables en el Inspector; la escena aplica el tono elegido y escala el halo/la luz puntual según el brillo y la corriente del solver.
+- Planes: portada muestra Laboratorio gratis y CircuitForge Plus con precio por definir; la suscripción está deshabilitada hasta configurar pagos. Carga crítica: 114.37 KB gzip / 200 KB.

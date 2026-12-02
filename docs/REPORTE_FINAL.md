@@ -3,6 +3,8 @@
 Fecha: 1 de diciembre de 2026  
 Alcance: correcciones críticas y avances de las cuatro fases descritas en `docs/INSTRUCCIONES_FUNCIONALIDADES_UX.md`.
 
+Actualización solicitada el 2 de diciembre de 2026: controles de apariencia de LED y sección de suscripción informativa.
+
 ## Qué se hizo
 
 - Se corrigió el espaciado del título accesible del hero y se confirmó el fallback SPA para las rutas principales.
@@ -11,6 +13,8 @@ Alcance: correcciones críticas y avances de las cuatro fases descritas en `docs
 - Se añadieron fichas accesibles de biblioteca con resumen, pines, ejemplo/referencia de circuito y especificaciones. Los componentes pasivos tienen topologías de referencia según la decisión del usuario.
 - Se añadieron estados de carga, error/reintento y vacío a la lista de proyectos guardados.
 - Se añadieron cinco lecciones con circuitos de plantilla, estados de avance en navegador y validación del circuito activo mediante solver y ERC.
+- Los LED ahora permiten elegir entre ocho colores y ajustar el brillo de 0.1× a 1.5×. El cambio se guarda como parámetro del componente y afecta el tono del domo, la emisión y la luz puntual cuando simula corriente.
+- La portada ahora muestra el plan gratuito y CircuitForge Plus. El precio figura «por definir» y la suscripción permanece desactivada, sin cobros ni checkout mientras no se configure una pasarela.
 - Se mejoró el editor Arduino con numeración de líneas y resaltado básico de C++/Arduino. El código continúa guardándose con el proyecto y se conecta al intérprete Blink.
 - Se añadió exportación `.ino` con mapa de pines e inventario de componentes derivados del circuito, además de vista previa, descarga y copia. La exportación SPICE/BOM que ya existía se conserva.
 - Se añadió una guía descartable de tres pasos en el laboratorio, retorno al curso desde la vista de editor y un glosario global de términos técnicos.
@@ -18,9 +22,10 @@ Alcance: correcciones críticas y avances de las cuatro fases descritas en `docs
 
 ## Qué se verificó
 
-- `node scripts/verify.mjs`: los 8 gates pasaron, incluidos lint, TypeScript, suites de pruebas, build de producción y presupuesto de bundle. La ejecución completa necesitó salir del sandbox para que Vitest/esbuild pudiera leer la configuración local de Vite.
-- La carga crítica final es 113.35 KB gzip, por debajo del límite de 200 KB. Los chunks diferidos del editor, guía y monitor serial quedaron dentro de sus presupuestos individuales.
+- `node scripts/verify.mjs`: los 8 gates pasaron, incluidos lint, TypeScript, suites de pruebas, build de producción y presupuesto de bundle. La suite web terminó con 1,233 pruebas. La ejecución completa necesitó salir del sandbox para que Vitest/esbuild pudiera leer la configuración local de Vite.
+- La carga crítica final es 114.37 KB gzip, por debajo del límite de 200 KB. Los chunks diferidos del editor, guía y monitor serial quedaron dentro de sus presupuestos individuales.
 - Hay pruebas nuevas para el intérprete de firmware, espaciado accesible, cobertura de referencias pasivas, lógica y persistencia de progreso, resaltado del editor y generación `.ino`.
+- Las pruebas también verifican los parámetros de color/brillo del LED y el modelo 3D iluminado, y que el CTA de Plus no active pagos.
 - Las suites existentes del solver, netlist, validación y aplicación pasan dentro de la verificación completa.
 - En la revisión anterior, el preview de producción respondió `200 text/html` en `/`, `/editor`, `/biblioteca` y `/proyectos`. No se hizo un nuevo recorrido manual visual de la interfaz tras los cambios recientes.
 

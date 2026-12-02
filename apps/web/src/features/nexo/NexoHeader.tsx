@@ -27,6 +27,9 @@ export function NexoHeader() {
           <NavLink className="nx-nav-link" to="/lecciones">
             Lecciones
           </NavLink>
+          <Link className="nx-nav-link" to="/#planes">
+            Planes
+          </Link>
           <NavLink className="nx-nav-link" to="/proyectos">
             Proyectos
           </NavLink>
