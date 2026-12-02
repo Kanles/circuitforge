@@ -4,7 +4,7 @@ import type { ModelTools } from '../modelParts'
 
 /** Authored package studies; terminal identity/order belongs exclusively to the registry. */
 export function buildBoardModel(typeId: string, tools: ModelTools): boolean {
-  if (!['arduino_nano', 'raspberry_pi_pico', 'attiny85'].includes(typeId)) return false
+  if (!['arduino_nano', 'raspberry_pi_pico', 'attiny85', 'esp32_devkitc_v4'].includes(typeId)) return false
   const definition = COMPONENT_INDEX.get(typeId)
   if (!definition) return false
   const {
@@ -40,6 +40,71 @@ export function buildBoardModel(typeId: string, tools: ModelTools): boolean {
       }),
     )
     if (ink) ink.position.z = z
+  }
+  if (typeId === 'esp32_devkitc_v4') {
+    const width = 3.05
+    const depth = 5.65
+    const pcb = standard('#245855', 0.48, 0.16)
+    slab(group, pcb, width, depth, 0.14, 0.2, 0.08, 'ESP32-DevKitC V4 · PCB ilustrativa')
+    box(group, graphite, 0, 0.09, 0, 2.2, 0.035, 5.15, 'Máscara de soldadura')
+    const half = pins.length / 2
+    const pitch = 0.26
+    const printedLabels = pins.map((pin) => pin.microcontroller?.label ?? pin.id)
+    const labelPlane = print(
+      group,
+      width,
+      depth,
+      0.17,
+      labelTexture(768, 1536, (ctx) => {
+        ctx.fillStyle = '#d4e6dc'
+        ctx.font = 'bold 22px monospace'
+        ctx.textBaseline = 'middle'
+        for (let row = 0; row < half; row++) {
+          const left = printedLabels[row] ?? ''
+          const right = printedLabels[pins.length - 1 - row] ?? ''
+          const y = ((row + 0.5) / half) * 1536
+          ctx.textAlign = 'left'
+          ctx.fillText(left, 24, y, 178)
+          ctx.textAlign = 'right'
+          ctx.fillText(right, 744, y, 178)
+        }
+      }),
+    )
+    if (labelPlane) labelPlane.raycast = () => {}
+
+    pins.forEach((pin, index) => {
+      const isLeft = index < half
+      const row = isLeft ? index : pins.length - 1 - index
+      const side = isLeft ? -1 : 1
+      const z = (row - (half - 1) / 2) * pitch
+      const x = side * 1.32
+      box(group, graphite, x, 0.12, z, 0.22, 0.19, pitch * 0.91, 'Separador de header')
+      box(group, gold, x, 0.32, z, 0.06, 0.64, 0.06, `Pad ${pin.microcontroller?.header ?? pin.id}`)
+      anchors[pin.id] = new THREE.Vector3(x, 0, z)
+    })
+
+    box(group, graphite, 0, 0.19, -0.42, 1.93, 0.22, 2.48, 'Módulo ESP32-WROOM-32')
+    slab(group, metal, 1.78, 1.72, 0.08, 0.12, 0.33, 'Blindaje del módulo ESP32-WROOM-32')
+    label('ESP32-WROOM-32', 1.58, 0.28, 0.383, -0.45)
+    box(group, chip, 0, 0.17, -2.22, 1.7, 0.06, 0.55, 'Zona de antena')
+    const antenna = labelTexture(512, 128, (ctx) => {
+      ctx.strokeStyle = '#d3b570'
+      ctx.lineWidth = 8
+      for (let index = 0; index < 7; index++) {
+        const y = 18 + index * 15
+        ctx.beginPath()
+        ctx.moveTo(28, y)
+        ctx.lineTo(index % 2 ? 480 : 360, y)
+        ctx.stroke()
+      }
+    })
+    const antennaPlane = print(group, 1.6, 0.4, 0.214, antenna)
+    if (antennaPlane) antennaPlane.position.z = -2.22
+    box(group, metal, 0, 0.3, 2.53, 0.76, 0.37, 0.65, 'Conector Micro USB')
+    box(group, holeMaterial, 0, 0.3, 2.86, 0.54, 0.22, 0.018, 'Puerto Micro USB')
+    box(group, graphite, -0.75, 0.14, 1.72, 0.32, 0.14, 0.32, 'Pulsador EN')
+    box(group, graphite, 0.75, 0.14, 1.72, 0.32, 0.14, 0.32, 'Pulsador BOOT')
+    return true
   }
   if (typeId === 'attiny85') {
     slab(group, graphite, 0.94, 1.38, 0.4, 0.09, 0.19, 'ATtiny85 · encapsulado DIP-8')

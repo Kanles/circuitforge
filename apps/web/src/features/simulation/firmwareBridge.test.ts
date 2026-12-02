@@ -38,4 +38,32 @@ describe('generateFirmwareDefines', () => {
     const header = generateFirmwareDefines(p)
     expect(header).toContain('#define PIN_U1_D13 13 // -> D1.anode')
   })
+
+  it('uses the silicon GPIO number for physical ESP32 DevKit header pins', () => {
+    let project: Project = {
+      ...createEmptyProject('esp32-devkit', 'ESP32 GPIO23'),
+      components: [
+        {
+          id: 'U1',
+          typeId: 'esp32_devkitc_v4',
+          position: { x: 0, y: 0, rotation: 0 },
+          params: {},
+          pins: [{ pinId: 'J3_2', type: 'digital', netId: null }],
+        },
+        {
+          id: 'D1',
+          typeId: 'led',
+          position: { x: 40, y: 0, rotation: 0 },
+          params: {},
+          pins: [{ pinId: 'anode', type: 'passive', netId: null }],
+        },
+      ],
+    }
+    project = connectPins(
+      project,
+      { componentId: 'U1', pinId: 'J3_2' },
+      { componentId: 'D1', pinId: 'anode' },
+    )
+    expect(generateFirmwareDefines(project)).toContain('#define PIN_U1_J3_2 23 // -> D1.anode')
+  })
 })

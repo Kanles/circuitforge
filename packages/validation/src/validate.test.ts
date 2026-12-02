@@ -1,9 +1,33 @@
 import { describe, expect, it } from 'vitest'
 import { emptyProject, projectWithNet } from './fixtures.js'
 import type { Catalog } from './rules.js'
-import { ruleV1, ruleV2, ruleV5, ruleV7, validateCircuit } from './validate.js'
+import { ruleV1, ruleV2, ruleV5, ruleV6, ruleV7, validateCircuit } from './validate.js'
 
 describe('registry validation metadata', () => {
+  it('V-6 applies the per-pin ESP32 voltage limit instead of the board-wide limit', () => {
+    const gpioProject = projectWithNet([{ componentId: 'U1', pinId: 'J3_2', type: 'digital' }])
+    gpioProject.components[0]!.typeId = 'esp32_devkitc_v4'
+    const catalog: Catalog = new Map([
+      [
+        'esp32_devkitc_v4',
+        {
+          typeId: 'esp32_devkitc_v4',
+          category: 'mcu',
+          maxVoltage: 3.6,
+          pins: [
+            {
+              id: 'J3_2',
+              type: 'digital',
+              microcontroller: { label: 'IO23', voltage: { min: 0, max: 3.3 } },
+            },
+          ],
+        },
+      ],
+    ])
+    expect(ruleV6({ ...gpioProject, netVoltages: { N1: 3.4 } }, catalog)).toHaveLength(1)
+    expect(ruleV6({ ...gpioProject, netVoltages: { N1: 3.3 } }, catalog)).toEqual([])
+  })
+
   it('V-2 counts power output sources, not consumer VCC inputs, with a legacy fallback', () => {
     const p = projectWithNet([
       { componentId: 'V1', pinId: 'VCC', type: 'power' },

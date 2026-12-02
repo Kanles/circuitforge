@@ -15,6 +15,7 @@ export {
 export type {
   ComponentDefinition,
   ComponentPinDefinition,
+  MicrocontrollerPinInfo,
   ParameterDefinition,
 } from './componentRegistry.js'
 export {
@@ -30,6 +31,8 @@ export {
   LED_MIN_BRIGHTNESS,
   validateParameterValue,
 } from './componentRegistry.js'
+export type { MicrocontrollerBoardProfile } from './microcontrollers.js'
+export { ESP32_DEVKITC_V4, getMicrocontrollerPin } from './microcontrollers.js'
 export type { ImportProjectResult } from './importProject.js'
 export { parseAndNormalizeProject } from './importProject.js'
 export type { MountFootprintPin } from './mounting.js'

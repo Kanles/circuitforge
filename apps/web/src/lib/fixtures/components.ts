@@ -27,6 +27,7 @@ export interface CatalogFixture {
 const MAX_VOLTAGE_BY_TYPE: Readonly<Record<string, number>> = {
   led: 3.6,
   esp32: 3.6,
+  esp32_devkitc_v4: 3.6,
   raspberry_pi_pico: 3.6,
   arduino_uno: 5.5,
   arduino_nano: 5.5,

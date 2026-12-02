@@ -292,9 +292,12 @@ function netExceedsPinVoltage(
     if (!component) return false
 
     const entry = catalog.get(component.typeId)
-    if (!entry || typeof entry.maxVoltage !== 'number') return false
+    if (!entry) return false
+    const pin = entry.pins.find((definition) => definition.id === endpoint.pinId)
+    const maximum = pin?.microcontroller?.voltage.max ?? entry.maxVoltage
+    if (typeof maximum !== 'number' || !Number.isFinite(maximum)) return false
 
-    return Math.abs(voltage) > entry.maxVoltage
+    return Math.abs(voltage) > maximum
   })
 }
 

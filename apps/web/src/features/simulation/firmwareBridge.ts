@@ -1,6 +1,7 @@
 import type { Component, Project } from '@circuitforge/netlist'
+import { COMPONENT_INDEX } from '@circuitforge/netlist'
 
-const MCU_TYPES = new Set(['arduino_uno', 'esp32', 'arduino_nano', 'raspberry_pi_pico'])
+const MCU_TYPES = new Set(['arduino_uno', 'esp32', 'esp32_devkitc_v4', 'arduino_nano', 'raspberry_pi_pico'])
 
 function formatPinDefine(mcu: Component, pinId: string, netId: string, project: Project): string {
   const net = project.nets.find((n) => n.id === netId)
@@ -8,8 +9,11 @@ function formatPinDefine(mcu: Component, pinId: string, netId: string, project: 
     .filter((p) => !(p.componentId === mcu.id && p.pinId === pinId))
     .map((p) => `${p.componentId}.${p.pinId}`)
   const safeName = `${mcu.id}_${pinId}`.replace(/[^a-zA-Z0-9_]/g, '_').toUpperCase()
-  const numericMatch = pinId.match(/\d+/)
-  const pinValue = numericMatch ? numericMatch[0] : `"${pinId}"`
+  const pinDefinition = COMPONENT_INDEX.get(mcu.typeId)?.pins.find((pin) => pin.id === pinId)
+  const legacyArduinoDigitalPin = mcu.typeId === 'arduino_uno' ? /^D(\d+)$/.exec(pinId)?.[1] : undefined
+  const pinValue =
+    pinDefinition?.microcontroller?.gpioNumber ?? legacyArduinoDigitalPin ??
+    `"${pinDefinition?.microcontroller?.label ?? pinId}"`
   const comment = peers.length ? ` // -> ${peers.join(', ')}` : ''
   return `#define PIN_${safeName} ${pinValue}${comment}`
 }

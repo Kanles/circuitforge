@@ -103,3 +103,16 @@ Registrar en cada fila el comando ejecutado, salida resumida y fecha. No marcar 
 - `packages/netlist/src/` y `packages/solver/src/` — perfiles nominales y modelo MNA de alimentación permanente.
 - `docs/`, `docs/tecnica/` y `docx_edit_check/` — plan/reporte, documentación técnica y archivos de revisión documental.
 - Archivos en la raíz: `package.json`, `pnpm-lock.yaml`, `DOCUMENTACION_TECNICA.md` y documentos `.docx`.
+
+## Iniciativa solicitada — motor de simulación y programación MCU (2026-12-02)
+
+El plan por fases, dependencias, aceptación, límites y matriz de QA está en [`docs/PLAN_MOTOR_SIMULACION.md`](PLAN_MOTOR_SIMULACION.md). La auditoría de arquitectura está completa; no se inició implementación de runtime ni pinout en esta fase de planificación.
+
+| ID | Tarea | Criterio de aceptación verificable | Estado |
+|---|---|---|---|
+| MCU-A | Auditar arquitectura, skills, perfiles, modelo y viabilidad de hardware | Mapa Editor → controller/store → Project/netlist → worker/solver/validation → escena; variant de placa confirmada en fuente oficial y gaps registrados. | Verificado: existe un único Project/netlist como fuente de verdad; breadboard y picking/wire preview ya están implementados; runtime actual es limitado. No hay skills de dominio en el repo, ni perfiles específicos Architecture/QA; se hicieron tres auditorías read-only. Se seleccionó ESP32-DevKitC V4 + ESP32-WROOM-32 con fuente primaria. |
+| MCU-B | Pinmap tipado y terminales coincidentes con ESP32-DevKitC V4 | Todos los pines expuestos concuerdan con J1/J3; capacidades/restricciones probadas; GPIO de flash y input-only no se asignan incorrectamente; metadata central reutilizada. | Pendiente. |
+| MCU-C | Runtime aislado, seguro y conectado a GPIO | Sketch de práctica soportado por parser/intérprete acotado, setup/loop, lectura/escritura, temporizador; worker cancelable con presupuesto; UI no bloqueada. | Pendiente. |
+| MCU-D | Driver eléctrico, práctica y diagnóstico | Botón/LED/resistencia/buzzer pasan por netlist real y solver; presionar enciende, liberar apaga; negativos muestran causa y corrección. | Pendiente. |
+| MCU-E | Tooltips por pin y cableado asistido con teclado | Pin exacto, función, voltaje y conexión; colocación dinámica sin recorte; prevalidación, preview y foco accesible; destino inválido no se guarda. | Pendiente. |
+| MCU-F | Integración física, QA y reporte | Compilar/flashear separado de simular, `verify.mjs`, casos negativos y resoluciones desktop; carga sólo reporta éxito confirmado. | Auditoría: no hay Arduino CLI ni ESPTool instalados ni placa USB en este entorno; implementación/verificación física pendiente. |

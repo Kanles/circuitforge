@@ -47,6 +47,7 @@ export interface CatalogEntry {
     type: string
     required?: boolean
     powerRole?: 'input' | 'output' | 'reference'
+    microcontroller?: { voltage: { min: number; max: number }; label: string }
   }[]
   /** Tensión máxima admitida por el componente, para V-6. Opcional. */
   maxVoltage?: number

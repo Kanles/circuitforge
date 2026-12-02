@@ -1,11 +1,23 @@
 import { BREADBOARD_CONTACTS } from './breadboard.js'
+import { ESP32_DEVKITC_V4 } from './microcontrollers.js'
 import type { Category, ParamValue, PinType } from './types.js'
+
+export interface MicrocontrollerPinInfo {
+  header: string
+  label: string
+  gpioNumber?: number
+  direction: 'input' | 'output' | 'bidirectional' | 'power' | 'ground'
+  voltage: { min: number; max: number }
+  capabilities: readonly string[]
+  restrictions: readonly string[]
+}
 
 export interface ComponentPinDefinition {
   id: string
   type: PinType
   required?: boolean
   powerRole?: 'input' | 'output' | 'reference'
+  microcontroller?: MicrocontrollerPinInfo
 }
 
 interface ParameterBase {
@@ -129,6 +141,7 @@ export const MCU_POWER_PROFILES = {
   arduino_uno: { positivePin: '5V', groundPin: 'GND', voltage: 5 },
   arduino_nano: { positivePin: '5V', groundPin: 'GND1', voltage: 5 },
   esp32: { positivePin: '3V3', groundPin: 'GND', voltage: 3.3 },
+  esp32_devkitc_v4: { positivePin: 'J1_1', groundPin: 'J1_14', voltage: 3.3 },
   raspberry_pi_pico: { positivePin: '3V3', groundPin: 'GND1', voltage: 3.3 },
   attiny85: { positivePin: 'VCC', groundPin: 'GND', voltage: 5 },
 } as const
@@ -281,7 +294,7 @@ export const COMPONENT_DEFINITIONS: readonly ComponentDefinition[] = [
   define(
     'esp32',
     'ESP32',
-    'Microcontrolador WiFi/Bluetooth. Subconjunto lógico de 5 terminales.',
+    'ESP32 genérico heredado; pinout de placa no especificado. Usa ESP32-DevKitC V4 para programar y simular GPIO.',
     'mcu',
     'U',
     [
@@ -294,6 +307,17 @@ export const COMPONENT_DEFINITIONS: readonly ComponentDefinition[] = [
     96,
     168,
     'mcu-board',
+  ),
+  define(
+    ESP32_DEVKITC_V4.typeId,
+    `${ESP32_DEVKITC_V4.boardName} · ${ESP32_DEVKITC_V4.moduleName}`,
+    'Placa Espressif ESP32-DevKitC V4 con módulo ESP32-WROOM-32 y pinout físico J1/J3. No conectar lógica de 5 V a GPIO.',
+    'mcu',
+    'U',
+    [...ESP32_DEVKITC_V4.pins],
+    120,
+    192,
+    'esp32-devkitc-v4',
   ),
   define(
     'ldr',
