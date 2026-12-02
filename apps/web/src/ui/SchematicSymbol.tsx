@@ -204,6 +204,23 @@ function Microcontroller({ className, x, y, width, height }: EmbedProps) {
   )
 }
 
+function Esp32DevKitV4({ className, x, y, width, height }: EmbedProps) {
+  return (
+    <Frame className={className} x={x} y={y} width={width} height={height}>
+      <rect x="6" y="2" width="20" height="20" rx="1.5" />
+      {[5, 8, 11, 14, 17, 20].map((pinY) => (
+        <g key={pinY}>
+          <circle cx="5" cy={pinY} r="0.65" />
+          <circle cx="27" cy={pinY} r="0.65" />
+        </g>
+      ))}
+      <rect x="10" y="6" width="12" height="8" rx="0.5" />
+      <path d="M12 8h8v4h-8zM15 17h3M14 20h5M2 11h3M27 11h3M13 2v2M19 2v2" />
+      <rect x="12" y="19" width="8" height="2" rx="0.4" />
+    </Frame>
+  )
+}
+
 /** Sensor de luz: resistencia con flechas entrantes. */
 function LightSensor({ className, x, y, width, height }: EmbedProps) {
   return (
@@ -732,6 +749,7 @@ const SYMBOLS: Record<string, ((p: EmbedProps) => ReactNode) | BlockDefinition> 
   bjt_npn: BjtNpn,
   arduino_uno: Microcontroller,
   esp32: Microcontroller,
+  esp32_devkitc_v4: Esp32DevKitV4,
   ldr: LightSensor,
   dht22: Microcontroller,
   ultrasonic_hc_sr04: Ultrasonic,

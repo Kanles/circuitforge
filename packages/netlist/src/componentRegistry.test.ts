@@ -87,16 +87,19 @@ const LEGACY_PINS = {
 const pins = (typeId: string) => COMPONENT_INDEX.get(typeId)?.pins.map((pin) => pin.id)
 
 describe('domain component registry', () => {
-  it('contains exactly the approved 73 types and 70 electronic components', () => {
-    expect(COMPONENT_DEFINITIONS).toHaveLength(73)
-    expect(COMPONENT_INDEX.size).toBe(73)
-    expect(COMPONENT_DEFINITIONS.filter((definition) => definition.electronic)).toHaveLength(70)
+  it('contains the approved component types plus the explicit ESP32 DevKit V4 profile', () => {
+    expect(COMPONENT_DEFINITIONS).toHaveLength(74)
+    expect(COMPONENT_INDEX.size).toBe(74)
+    expect(COMPONENT_DEFINITIONS.filter((definition) => definition.electronic)).toHaveLength(71)
     expect(
       COMPONENT_DEFINITIONS.filter((definition) => !definition.electronic)
         .map((d) => d.typeId)
         .sort(),
     ).toEqual(['breadboard', 'dc_source', 'gnd_ref'])
-    expect(COMPONENT_DEFINITIONS.slice(23).map((definition) => definition.typeId)).toEqual(NEW_IDS)
+    expect(COMPONENT_DEFINITIONS.slice(23).map((definition) => definition.typeId)).toEqual([
+      'spi_flash',
+      ...NEW_IDS,
+    ])
     expect(new Set(COMPONENT_DEFINITIONS.map((definition) => definition.category)).size).toBe(9)
   })
 

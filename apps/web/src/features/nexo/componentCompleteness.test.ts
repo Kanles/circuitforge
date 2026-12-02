@@ -275,7 +275,7 @@ describe('component thumbnail release gate', () => {
       const thumbnail = resolveThumbnail(typeId)
       expect(typeof thumbnail).toBe('string')
       expect(thumbnail?.length).toBeGreaterThan(0)
-      expect(thumbnail).toMatch(/\.webp(?:\?|$)/)
+      expect(thumbnail).toMatch(/\.(?:webp|png)(?:\?|$)/)
     },
   )
 })

@@ -14,13 +14,21 @@ const render = (typeId: string, name?: string) =>
   renderToStaticMarkup(<ComponentPreview typeId={typeId} {...(name ? { name } : {})} />)
 
 describe('static authored component previews', () => {
-  it('covers every current authored model with a real static WebP asset', () => {
+  it('covers every current authored model with a real static image asset', () => {
     expect(Object.keys(thumbnailManifest).sort()).toEqual([...EDITABLE_TYPE_IDS].sort())
     for (const typeId of EDITABLE_TYPE_IDS) {
-      expect(resolveThumbnail(typeId)).toMatch(/\.webp(?:\?|$)/)
-      const bytes = readFileSync(new URL(`../../assets/components/${typeId}.webp`, import.meta.url))
-      expect(bytes.toString('ascii', 0, 4)).toBe('RIFF')
-      expect(bytes.toString('ascii', 8, 12)).toBe('WEBP')
+      const thumbnail = resolveThumbnail(typeId)
+      expect(thumbnail).toMatch(/\.(?:webp|png)(?:\?|$)/)
+      const extension = thumbnail?.match(/\.(webp|png)(?:\?|$)/)?.[1]
+      const bytes = readFileSync(
+        new URL(`../../assets/components/${typeId}.${extension}`, import.meta.url),
+      )
+      if (extension === 'webp') {
+        expect(bytes.toString('ascii', 0, 4)).toBe('RIFF')
+        expect(bytes.toString('ascii', 8, 12)).toBe('WEBP')
+      } else {
+        expect([...bytes.subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10])
+      }
       expect(bytes.length).toBeGreaterThan(1000)
       const markup = render(typeId)
       expect(markup).toContain('data-preview="rendered"')
@@ -32,9 +40,9 @@ describe('static authored component previews', () => {
     }
   })
 
-  it('renders all 73 catalog entries with no obsolete unavailable labels or placeholders', () => {
-    expect(CATALOG).toHaveLength(73)
-    expect(Object.keys(thumbnailManifest)).toHaveLength(73)
+  it('renders all 74 catalog entries with no obsolete unavailable labels or placeholders', () => {
+    expect(CATALOG).toHaveLength(74)
+    expect(Object.keys(thumbnailManifest)).toHaveLength(74)
     expect(Object.keys(unavailableThumbnailReasons)).toHaveLength(0)
     expect(CATALOG.map((item) => item.typeId).sort()).toEqual(Object.keys(thumbnailManifest).sort())
     for (const { typeId, name } of CATALOG) {

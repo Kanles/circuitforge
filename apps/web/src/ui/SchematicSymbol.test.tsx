@@ -30,8 +30,8 @@ const semiconductorTypes = [
 ]
 
 describe('SchematicSymbol catalog coverage', () => {
-  it('has an explicit, non-fallback SVG for all 73 registered entries', () => {
-    expect(COMPONENT_DEFINITIONS).toHaveLength(73)
+  it('has an explicit, non-fallback SVG for all 74 registered entries', () => {
+    expect(COMPONENT_DEFINITIONS).toHaveLength(74)
     const fallback = render('unknown-component')
     for (const { typeId } of COMPONENT_DEFINITIONS) {
       expect(hasSchematicSymbol(typeId), typeId).toBe(true)

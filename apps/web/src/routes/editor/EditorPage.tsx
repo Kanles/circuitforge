@@ -21,7 +21,6 @@ import { EditorCatalogDrawer } from '@/features/editor/components/EditorCatalogD
 import { EditorFloatingDock } from '@/features/editor/components/EditorFloatingDock'
 import { EditorHeader } from '@/features/editor/components/EditorHeader'
 import { EditorInspectorDrawer } from '@/features/editor/components/EditorInspectorDrawer'
-import { PinTooltip } from '@/features/editor/components/PinTooltip'
 import { EditorStatusBar } from '@/features/editor/components/EditorStatusBar'
 import { type CadTool, EditorToolRail } from '@/features/editor/components/EditorToolRail'
 import { WorkspaceSplit } from '@/features/editor/workspace/WorkspaceSplit'
@@ -98,6 +97,9 @@ const WiringGuideOverlay = lazy(() =>
 )
 const FirmwareConsole = lazy(() =>
   import('@/features/simulation/FirmwareConsole').then((m) => ({ default: m.FirmwareConsole })),
+)
+const PinTooltip = lazy(() =>
+  import('@/features/editor/components/PinTooltip').then((m) => ({ default: m.PinTooltip })),
 )
 const FirmwareCodeEditor = lazy(() =>
   import('@/features/simulation/FirmwareCodeEditor').then((m) => ({
@@ -304,9 +306,10 @@ export function EditorPage() {
   const project = snapshot?.project
   const selected = project?.components.find((c) => c.id === snapshot?.selectedId)
   const fixture = selected ? CATALOG_INDEX.get(selected.typeId) : undefined
-  const microcontrollers = project?.components.filter(
-    (component) => CATALOG_INDEX.get(component.typeId)?.category === 'mcu',
-  ) ?? []
+  const microcontrollers =
+    project?.components.filter(
+      (component) => CATALOG_INDEX.get(component.typeId)?.category === 'mcu',
+    ) ?? []
   const firstMicrocontroller = microcontrollers[0]
   const wires = project?.wires ?? []
   const canSplitWithAutoCollapse = canShowSplit(centerWidth + (catalogOpen ? 256 : 0))
@@ -681,14 +684,24 @@ export function EditorPage() {
       )}
       <EditorHeader
         projectName={project?.name ?? 'Circuito sin título'}
-        microcontrollerStatus={firstMicrocontroller ? {
-          name: CATALOG_INDEX.get(firstMicrocontroller.typeId)?.name ?? firstMicrocontroller.typeId,
-          count: microcontrollers.length,
-        } : null}
-        onLocateMicrocontroller={firstMicrocontroller ? () => {
-          useEditorStore.getState().selectComponent(firstMicrocontroller.id)
-          sceneRef.current?.locateProject(firstMicrocontroller.id)
-        } : undefined}
+        microcontrollerStatus={
+          firstMicrocontroller
+            ? {
+                name:
+                  CATALOG_INDEX.get(firstMicrocontroller.typeId)?.name ??
+                  firstMicrocontroller.typeId,
+                count: microcontrollers.length,
+              }
+            : null
+        }
+        onLocateMicrocontroller={
+          firstMicrocontroller
+            ? () => {
+                useEditorStore.getState().selectComponent(firstMicrocontroller.id)
+                sceneRef.current?.locateProject(firstMicrocontroller.id)
+              }
+            : undefined
+        }
         onRenameProject={(name) => useEditorStore.getState().renameProject(name)}
         stats={{
           pieces: project?.components.length ?? 0,
@@ -987,12 +1000,14 @@ export function EditorPage() {
               )}
 
               {hoveredPin && project && (
-                <PinTooltip
-                  endpoint={hoveredPin.endpoint}
-                  clientX={hoveredPin.clientX}
-                  clientY={hoveredPin.clientY}
-                  project={project}
-                />
+                <Suspense fallback={null}>
+                  <PinTooltip
+                    endpoint={hoveredPin.endpoint}
+                    clientX={hoveredPin.clientX}
+                    clientY={hoveredPin.clientY}
+                    project={project}
+                  />
+                </Suspense>
               )}
 
               {!snapshot?.wiring.pending && (project?.components.length ?? 0) === 0 && (

@@ -106,13 +106,21 @@ Registrar en cada fila el comando ejecutado, salida resumida y fecha. No marcar 
 
 ## Iniciativa solicitada — motor de simulación y programación MCU (2026-12-02)
 
-El plan por fases, dependencias, aceptación, límites y matriz de QA está en [`docs/PLAN_MOTOR_SIMULACION.md`](PLAN_MOTOR_SIMULACION.md). La auditoría de arquitectura está completa; no se inició implementación de runtime ni pinout en esta fase de planificación.
+El plan por fases, dependencias, aceptación, límites y matriz de QA está en [`docs/PLAN_MOTOR_SIMULACION.md`](PLAN_MOTOR_SIMULACION.md). La auditoría está completa; ya inició la implementación del pinout real y hover contextual. Runtime, circuito integrado y QA final siguen pendientes.
 
 | ID | Tarea | Criterio de aceptación verificable | Estado |
 |---|---|---|---|
 | MCU-A | Auditar arquitectura, skills, perfiles, modelo y viabilidad de hardware | Mapa Editor → controller/store → Project/netlist → worker/solver/validation → escena; variant de placa confirmada en fuente oficial y gaps registrados. | Verificado: existe un único Project/netlist como fuente de verdad; breadboard y picking/wire preview ya están implementados; runtime actual es limitado. No hay skills de dominio en el repo, ni perfiles específicos Architecture/QA; se hicieron tres auditorías read-only. Se seleccionó ESP32-DevKitC V4 + ESP32-WROOM-32 con fuente primaria. |
-| MCU-B | Pinmap tipado y terminales coincidentes con ESP32-DevKitC V4 | Todos los pines expuestos concuerdan con J1/J3; capacidades/restricciones probadas; GPIO de flash y input-only no se asignan incorrectamente; metadata central reutilizada. | Pendiente. |
+| MCU-B | Pinmap tipado y terminales coincidentes con ESP32-DevKitC V4 | Todos los pines expuestos concuerdan con J1/J3; capacidades/restricciones probadas; GPIO de flash y input-only no se asignan incorrectamente; metadata central reutilizada. | Verificado: mapa 38 pines, pads/anclajes derivados del registro central; GPIO18/19/23, input-only, flash y strapping cubiertos por pruebas. V-6 por pin integrado. |
 | MCU-C | Runtime aislado, seguro y conectado a GPIO | Sketch de práctica soportado por parser/intérprete acotado, setup/loop, lectura/escritura, temporizador; worker cancelable con presupuesto; UI no bloqueada. | Pendiente. |
 | MCU-D | Driver eléctrico, práctica y diagnóstico | Botón/LED/resistencia/buzzer pasan por netlist real y solver; presionar enciende, liberar apaga; negativos muestran causa y corrección. | Pendiente. |
-| MCU-E | Tooltips por pin y cableado asistido con teclado | Pin exacto, función, voltaje y conexión; colocación dinámica sin recorte; prevalidación, preview y foco accesible; destino inválido no se guarda. | Pendiente. |
+| MCU-E | Tooltips por pin y cableado asistido con teclado | Pin exacto, función, voltaje y conexión; colocación dinámica sin recorte; prevalidación, preview y foco accesible; destino inválido no se guarda. | Parcial: tooltip por pin con función, voltaje, restricciones y número de conexiones; posición se adapta a los cuatro lados del viewport. Sin QA de navegador/paneles y faltan prevalidación de destino y teclado. |
 | MCU-F | Integración física, QA y reporte | Compilar/flashear separado de simular, `verify.mjs`, casos negativos y resoluciones desktop; carga sólo reporta éxito confirmado. | Auditoría: no hay Arduino CLI ni ESPTool instalados ni placa USB en este entorno; implementación/verificación física pendiente. |
+
+### Checkpoint de implementación MCU-B / MCU-E
+
+- Pinmap ESP32-DevKitC V4 con módulo WROOM-32 agregado como componente separado; el tipo legado `esp32` se mantiene explícitamente genérico.
+- Se añadió hover contextual en el canvas y límite de voltaje por GPIO en ERC.
+- Catálogo visual integrado con símbolo esquemático y miniatura PNG del DevKit; los assets WebP existentes se mantienen. La miniatura tiene 512×512 px y pesa 259 KB.
+- `node scripts/verify.mjs`: 8/8 gates; web 1,253, netlist 64, solver 60, validation 52 tests. Build y presupuesto de bundles pasan tras cargar PinTooltip de forma diferida. Carga crítica inicial: 114.48 KB gzip / 200 KB.
+- Criterio de fin global aún pendiente: el runtime existente todavía no ejecuta el sketch de botón y no conecta salidas GPIO con el circuito eléctrico.
