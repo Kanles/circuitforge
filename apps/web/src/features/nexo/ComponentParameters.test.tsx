@@ -87,4 +87,15 @@ describe('component parameter controls', () => {
     expect(markup).toContain('manualmente')
     expect(markup).toContain('no depende de la bobina')
   })
+
+  it('shows editable LED light color and brightness controls', () => {
+    const markup = renderToStaticMarkup(
+      <ComponentParameters component={instance('led')} onUpdate={() => ({ ok: true })} />,
+    )
+    expect(markup).toContain('Color de luz')
+    expect(markup).toContain('Intensidad de brillo')
+    expect(markup).toContain('value="Rojo"')
+    expect(markup).toContain('value="Azul"')
+    expect(markup).toContain('type="number"')
+  })
 })

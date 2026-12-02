@@ -21,8 +21,16 @@ export {
   COMPONENT_DEFINITIONS,
   COMPONENT_INDEX,
   getDefaultParameters,
+  LED_COLOR_HEX,
+  LED_COLOR_OPTIONS,
+  LED_DEFAULT_BRIGHTNESS,
+  LED_DEFAULT_COLOR,
+  LED_MAX_BRIGHTNESS,
+  LED_MIN_BRIGHTNESS,
   validateParameterValue,
 } from './componentRegistry.js'
+export type { ImportProjectResult } from './importProject.js'
+export { parseAndNormalizeProject } from './importProject.js'
 export type { MountFootprintPin } from './mounting.js'
 export {
   buildMount,
@@ -32,8 +40,6 @@ export {
   resolveMountPreview,
   validateMount,
 } from './mounting.js'
-export type { ImportProjectResult } from './importProject.js'
-export { parseAndNormalizeProject } from './importProject.js'
 export {
   connectPins,
   createEmptyProject,

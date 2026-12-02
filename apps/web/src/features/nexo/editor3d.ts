@@ -3,10 +3,15 @@ import {
   BREADBOARD_TYPE_ID,
   type Component,
   getMountFootprint,
+  LED_COLOR_HEX,
+  LED_DEFAULT_BRIGHTNESS,
+  LED_DEFAULT_COLOR,
+  LED_MAX_BRIGHTNESS,
+  LED_MIN_BRIGHTNESS,
   type ParamValue,
   type PinEndpoint,
-  resolveMountPreview,
   type Rotation,
+  resolveMountPreview,
 } from '@circuitforge/netlist'
 import type { SolverResult } from '@circuitforge/solver'
 import * as THREE from 'three'
@@ -592,7 +597,10 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
       addDupontCap(wireGroup, from, curve.getTangent(0), netId)
       addDupontCap(wireGroup, to, curve.getTangent(1).negate(), netId)
 
-      const hitWire = new THREE.Mesh(new THREE.TubeGeometry(curve, 18, 0.145, 6, false), hitMaterial)
+      const hitWire = new THREE.Mesh(
+        new THREE.TubeGeometry(curve, 18, 0.145, 6, false),
+        hitMaterial,
+      )
       hitWire.name = `Hit cable · ${netId}`
       hitWire.userData = { wireId: netId, isWireHit: true }
       wireGroup.add(hitWire)
@@ -746,7 +754,11 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
     if (!active || disposed || placementMode || gesture || event.button !== 0 || !event.isPrimary)
       return
     const hit = pick(event)
-    if (activeTool !== 'wire' && activeTool !== 'probe' && !(snapshot?.wiring.pending && hit?.pin)) {
+    if (
+      activeTool !== 'wire' &&
+      activeTool !== 'probe' &&
+      !(snapshot?.wiring.pending && hit?.pin)
+    ) {
       const wireId = pickWire(event)
       if (wireId) {
         event.preventDefault()
@@ -1002,23 +1014,41 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
   function applyLedSimulation(result: SolverResult | null) {
     for (const [id, entry] of models) {
       if (entry.typeId !== 'led') continue
+      const component = snapshot?.project.components.find((item) => item.id === id)
+      const params = component?.params
+      const colorKey =
+        typeof params?.lightColor === 'string' && Object.hasOwn(LED_COLOR_HEX, params.lightColor)
+          ? (params.lightColor as keyof typeof LED_COLOR_HEX)
+          : LED_DEFAULT_COLOR
+      const lightColor = LED_COLOR_HEX[colorKey]
+      const brightness =
+        typeof params?.brightness === 'number'
+          ? Math.min(LED_MAX_BRIGHTNESS, Math.max(LED_MIN_BRIGHTNESS, params.brightness))
+          : LED_DEFAULT_BRIGHTNESS
       const currentIf = result ? Math.abs(result.currents[`${id}_vd`] ?? 0) : 0
-      const isLit = currentIf > 0.0001
-      const intensity = isLit ? Math.min(2.5, Math.max(0.6, currentIf / 0.015)) : 0.02
+      const isLit = currentIf > 0.0001 || params?.lit === true
+      const intensity = isLit
+        ? Math.min(5.5, Math.max(1, (currentIf / 0.015) * 3.2)) * brightness
+        : 0.02
       entry.model.group.traverse((child) => {
         if (child instanceof THREE.Mesh && child.material instanceof THREE.MeshPhysicalMaterial) {
           child.material.emissiveIntensity = intensity
-          child.material.color.set(isLit ? '#ff7436' : '#e26835')
+          child.material.emissive.set(lightColor)
+          child.material.color.set(
+            isLit ? new THREE.Color(lightColor).lerp(new THREE.Color('#ffffff'), 0.24) : lightColor,
+          )
         }
         if (
           child instanceof THREE.Mesh &&
           child.material instanceof THREE.MeshStandardMaterial &&
           child.name === 'Dado emisor'
         ) {
-          child.material.emissiveIntensity = isLit ? 2.0 : 0
+          child.material.emissive.set(lightColor)
+          child.material.emissiveIntensity = isLit ? 4.0 * brightness : 0
         }
         if (child instanceof THREE.PointLight) {
-          child.intensity = isLit ? 0.8 : 0
+          child.color.set(lightColor)
+          child.intensity = isLit ? 1.4 * brightness : 0
         }
       })
     }

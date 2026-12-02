@@ -96,6 +96,33 @@ const choice = (
   options: values.map((value) => ({ value, label: value })),
   defaultValue,
 })
+
+export const LED_COLOR_OPTIONS = [
+  'Rojo',
+  'Naranja',
+  'Amarillo',
+  'Verde',
+  'Cian',
+  'Azul',
+  'Violeta',
+  'Blanco',
+] as const
+
+export const LED_COLOR_HEX: Readonly<Record<(typeof LED_COLOR_OPTIONS)[number], string>> = {
+  Rojo: '#ff334f',
+  Naranja: '#ff762b',
+  Amarillo: '#ffe34f',
+  Verde: '#49f58c',
+  Cian: '#42e9f5',
+  Azul: '#4d8dff',
+  Violeta: '#bf72ff',
+  Blanco: '#f4fbff',
+}
+
+export const LED_DEFAULT_COLOR = 'Rojo'
+export const LED_DEFAULT_BRIGHTNESS = 1
+export const LED_MIN_BRIGHTNESS = 0.1
+export const LED_MAX_BRIGHTNESS = 1.5
 function define(
   typeId: string,
   name: string,
@@ -186,6 +213,18 @@ export const COMPONENT_DEFINITIONS: readonly ComponentDefinition[] = [
     48,
     48,
     'led',
+    [
+      choice('lightColor', 'Color de luz', LED_COLOR_OPTIONS, LED_DEFAULT_COLOR),
+      number(
+        'brightness',
+        'Intensidad de brillo',
+        LED_DEFAULT_BRIGHTNESS,
+        '×',
+        LED_MIN_BRIGHTNESS,
+        LED_MAX_BRIGHTNESS,
+        0.1,
+      ),
+    ],
   ),
   define(
     'diode',

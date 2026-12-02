@@ -16,8 +16,8 @@ describe('actuator 3D models and interactivity (Fase T-8)', () => {
     expect(knob0).toBeDefined()
     expect(knob1).toBeDefined()
     // 270 degree span: -135° to +135°
-    expect(knob0.rotation.y).toBeCloseTo((0.5 * Math.PI * 1.5), 2)
-    expect(knob1.rotation.y).toBeCloseTo((-0.5 * Math.PI * 1.5), 2)
+    expect(knob0.rotation.y).toBeCloseTo(0.5 * Math.PI * 1.5, 2)
+    expect(knob1.rotation.y).toBeCloseTo(-0.5 * Math.PI * 1.5, 2)
 
     potModel0.dispose()
     potModel1.dispose()
@@ -81,7 +81,7 @@ describe('actuator 3D models and interactivity (Fase T-8)', () => {
             { pinId: 'anode', type: 'passive', netId: null },
             { pinId: 'cathode', type: 'passive', netId: null },
           ],
-          params: {},
+          params: { lightColor: 'Azul', brightness: 1.5 },
         },
       ],
       nets: [],
@@ -106,8 +106,11 @@ describe('actuator 3D models and interactivity (Fase T-8)', () => {
       }
     })
     expect(domeMesh).toBeDefined()
-    const domeMat = (domeMesh as THREE.Mesh | null)?.material as THREE.MeshPhysicalMaterial | undefined
+    const domeMat = (domeMesh as THREE.Mesh | null)?.material as
+      | THREE.MeshPhysicalMaterial
+      | undefined
     expect(domeMat?.emissiveIntensity).toBe(0.02)
+    expect(domeMat?.emissive.getHexString()).toBe('4d8dff')
 
     // Apply simulation with forward current If = 15 mA (0.015 A)
     layer.updateSimulation({
@@ -118,10 +121,20 @@ describe('actuator 3D models and interactivity (Fase T-8)', () => {
     })
 
     expect(domeMat?.emissiveIntensity).toBeGreaterThan(0.5)
+    expect(domeMat?.emissiveIntensity).toBeCloseTo(4.8)
+    let ledLight: THREE.PointLight | undefined
+    scene.traverse((child) => {
+      if (child instanceof THREE.PointLight && child.name === 'Luz puntual de emisión de LED') {
+        ledLight = child
+      }
+    })
+    expect(ledLight?.intensity).toBeGreaterThan(1)
+    expect(ledLight?.color.getHexString()).toBe('4d8dff')
 
     // Stop simulation
     layer.updateSimulation(null)
     expect(domeMat?.emissiveIntensity).toBe(0.02)
+    expect(ledLight?.intensity).toBe(0)
 
     layer.dispose()
   })

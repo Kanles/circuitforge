@@ -1,4 +1,11 @@
-import type { ParamValue } from '@circuitforge/netlist'
+import {
+  LED_COLOR_HEX,
+  LED_DEFAULT_BRIGHTNESS,
+  LED_DEFAULT_COLOR,
+  LED_MAX_BRIGHTNESS,
+  LED_MIN_BRIGHTNESS,
+  type ParamValue,
+} from '@circuitforge/netlist'
 import * as THREE from 'three'
 import { isEditableType } from './capabilities'
 import { buildFamilyModel, buildPhysicalModel, type ModelTools } from './modelParts'
@@ -623,9 +630,23 @@ export function createProjectModel(
     }
     const currentIf = typeof params?.currentIf === 'number' ? params.currentIf : 0
     const isLit = currentIf > 0.0001 || params?.lit === true
+    const colorKey =
+      typeof params.lightColor === 'string' && Object.hasOwn(LED_COLOR_HEX, params.lightColor)
+        ? (params.lightColor as keyof typeof LED_COLOR_HEX)
+        : LED_DEFAULT_COLOR
+    const lightColor = LED_COLOR_HEX[colorKey]
+    const brightness =
+      typeof params.brightness === 'number'
+        ? Math.min(LED_MAX_BRIGHTNESS, Math.max(LED_MIN_BRIGHTNESS, params.brightness))
+        : LED_DEFAULT_BRIGHTNESS
+    const glowIntensity = isLit
+      ? Math.min(5.5, Math.max(1, ((currentIf || 0.015) / 0.015) * 3.2)) * brightness
+      : 0.02
     const ledSurface = material(
       new THREE.MeshPhysicalMaterial({
-        color: isLit ? '#ff7436' : '#e26835',
+        color: isLit
+          ? new THREE.Color(lightColor).lerp(new THREE.Color('#ffffff'), 0.24)
+          : lightColor,
         roughness: 0.2,
         metalness: 0,
         transparent: true,
@@ -635,8 +656,8 @@ export function createProjectModel(
         ior: 1.48,
         clearcoat: 1,
         clearcoatRoughness: 0.14,
-        emissive: '#ff5a19',
-        emissiveIntensity: isLit ? Math.min(2.5, Math.max(0.6, (currentIf || 0.015) / 0.015)) : 0.02,
+        emissive: lightColor,
+        emissiveIntensity: glowIntensity,
       }),
     )
     mesh(
@@ -662,18 +683,16 @@ export function createProjectModel(
     const dieSurface = material(
       new THREE.MeshStandardMaterial({
         color: '#e8bca4',
-        emissive: '#ff7436',
-        emissiveIntensity: isLit ? 2.0 : 0,
+        emissive: lightColor,
+        emissiveIntensity: isLit ? 4.0 * brightness : 0,
       }),
     )
     box(led, metal, -0.07, 0.78, 0, 0.065, 0.22, 0.07)
     box(led, dieSurface, 0.04, 0.83, 0, 0.12, 0.07, 0.12, 'Dado emisor')
-    if (isLit) {
-      const ledLight = new THREE.PointLight('#ff5a19', 0.8, 2.5)
-      ledLight.position.set(0, 1.2, 0)
-      ledLight.name = 'Luz puntual de emisión de LED'
-      led.add(ledLight)
-    }
+    const ledLight = new THREE.PointLight(lightColor, isLit ? 1.4 * brightness : 0, 3.2)
+    ledLight.position.set(0, 1.2, 0)
+    ledLight.name = 'Luz puntual de emisión de LED'
+    led.add(ledLight)
     anchors.anode = new THREE.Vector3(-0.12, -0.04, 0)
     anchors.cathode = new THREE.Vector3(0.12, -0.04, 0)
   } else if (typeId === 'resistor') {
