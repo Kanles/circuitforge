@@ -12,7 +12,7 @@ import type { PinRef, Project } from '@circuitforge/netlist'
 export type Severity = 'error' | 'warning'
 
 /** Identificadores de regla. Lista cerrada — ver spec §5.2. */
-export type RuleId = 'V-1' | 'V-2' | 'V-3' | 'V-4' | 'V-5' | 'V-6'
+export type RuleId = 'V-1' | 'V-2' | 'V-3' | 'V-4' | 'V-5' | 'V-6' | 'V-7'
 
 /** Una violación detectada en el circuito o en una conexión propuesta. */
 export interface Violation {
@@ -50,6 +50,8 @@ export interface CatalogEntry {
   }[]
   /** Tensión máxima admitida por el componente, para V-6. Opcional. */
   maxVoltage?: number
+  /** Corriente máxima segura del componente en amperios, para V-7. Opcional. */
+  maxCurrentA?: number
 }
 
 /** Catálogo indexado por `typeId`. */
@@ -58,6 +60,8 @@ export type Catalog = ReadonlyMap<string, CatalogEntry>
 /** Proyecto con tensiones nodales resueltas (salida del solver, para V-6). */
 export interface ProjectWithVoltages extends Project {
   netVoltages?: Record<string, number>
+  /** Corriente de cada rama, indexada por id de componente, en amperios. */
+  componentCurrents?: Record<string, number>
 }
 
 export type { PinRef, Project }

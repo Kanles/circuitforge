@@ -1,0 +1,104 @@
+.cf-component-info {
+  margin-top: 14px;
+  border: 1px solid var(--cf-hairline);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.cf-component-info__tabs {
+  display: flex;
+  gap: 2px;
+  padding: 5px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--cf-hairline);
+  background: #f7f8fa;
+}
+
+.cf-component-info__tabs button {
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 5px 9px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--cf-text-secondary);
+  background: transparent;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.cf-component-info__tabs button[aria-selected="true"] {
+  color: var(--cf-text-strong);
+  background: white;
+  box-shadow: 0 1px 3px rgb(15 23 42 / 12%);
+}
+
+.cf-component-info__tabs button:focus-visible,
+.cf-component-info__panel:focus-visible {
+  outline: 2px solid #246bfd;
+  outline-offset: -2px;
+}
+
+.cf-component-info__panel {
+  min-height: 132px;
+  padding: 12px;
+  color: var(--cf-text-strong);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.cf-component-info__panel p {
+  margin: 0 0 9px;
+}
+
+.cf-component-info__note {
+  color: var(--cf-text-secondary);
+}
+
+.cf-component-info__pins,
+.cf-component-info__specs {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cf-component-info__pins li,
+.cf-component-info__specs > div {
+  display: grid;
+  grid-template-columns: minmax(70px, 0.7fr) minmax(0, 2fr) auto;
+  align-items: baseline;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--cf-hairline);
+}
+
+.cf-component-info__pins small {
+  color: var(--cf-text-secondary);
+}
+
+.cf-component-info__specs > div {
+  grid-template-columns: 1fr 1fr;
+}
+
+.cf-component-info__specs dt,
+.cf-component-info__specs dd {
+  margin: 0;
+}
+
+.cf-component-info__specs dt {
+  color: var(--cf-text-secondary);
+}
+
+.cf-component-info__panel pre {
+  max-height: 250px;
+  overflow: auto;
+  margin: 8px 0 0;
+  padding: 10px;
+  border-radius: 7px;
+  color: #e6edf5;
+  background: #111821;
+  font: 11px / 1.5 var(--cf-font-mono);
+  white-space: pre;
+}

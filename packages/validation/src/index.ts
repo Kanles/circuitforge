@@ -1,5 +1,5 @@
 /**
- * @circuitforge/validation — reglas de conexión V-1..V-6 (D-4).
+ * @circuitforge/validation — reglas de conexión V-1..V-7 (D-4).
  *
  * Sin dependencias de React ni del DOM: es testeable en Node y usable desde el
  * editor y el Web Worker.
@@ -25,6 +25,7 @@ export {
   ruleV4,
   ruleV5,
   ruleV6,
+  ruleV7,
   sortViolations,
   validateCircuit,
 } from './validate.js'

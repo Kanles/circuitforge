@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { emptyProject, projectWithNet } from './fixtures.js'
 import type { Catalog } from './rules.js'
-import { ruleV1, ruleV2, ruleV5, validateCircuit } from './validate.js'
+import { ruleV1, ruleV2, ruleV5, ruleV7, validateCircuit } from './validate.js'
 
 describe('registry validation metadata', () => {
   it('V-2 counts power output sources, not consumer VCC inputs, with a legacy fallback', () => {
@@ -93,6 +93,25 @@ describe('registry validation metadata', () => {
 })
 
 describe('validateCircuit', () => {
+  it('V-7 warns when a measured component branch exceeds its safe current rating', () => {
+    const base = projectWithNet([{ componentId: 'D1', pinId: 'anode', type: 'passive' }])
+    const project = {
+      ...base,
+      components: base.components.map((component) => ({ ...component, typeId: 'led' })),
+    }
+    const catalog: Catalog = new Map([
+      ['led', { typeId: 'led', category: 'semiconductor', pins: [], maxCurrentA: 0.02 }],
+    ])
+    expect(
+      validateCircuit({ ...project, componentCurrents: { D1: 0.03 } }, catalog),
+    ).toContainEqual(
+      expect.objectContaining({ rule: 'V-7', componentId: 'D1', severity: 'warning' }),
+    )
+    expect(
+      validateCircuit({ ...project, componentCurrents: { D1: -0.01 } }, catalog),
+    ).not.toContainEqual(expect.objectContaining({ rule: 'V-7' }))
+    expect(ruleV7(project, catalog)).toEqual([])
+  })
   it('V-1: blocks a net holding both power and gnd', () => {
     const p = projectWithNet([
       { componentId: 'U1', pinId: '5V', type: 'power' },

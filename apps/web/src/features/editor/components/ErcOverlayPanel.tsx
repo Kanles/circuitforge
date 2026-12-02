@@ -28,15 +28,19 @@ const RULE_TITLES: Record<Violation['rule'], string> = {
   'V-4': 'Polaridad invertida',
   'V-5': 'Circuito incompleto',
   'V-6': 'Sobretensión detectada',
+  'V-7': 'Sobrecorriente detectada',
 }
 
 const RULE_ADVICE: Record<Violation['rule'], string> = {
   'V-1': 'Separa VCC y GND o intercala una carga/resistencia limitadora entre ambos nodos.',
   'V-2': 'Conecta este terminal únicamente con pines compatibles según su rol eléctrico.',
   'V-3': 'Completa la conexión hacia un nodo activo o desconecta el cable suelto.',
-  'V-4': 'Invierte la orientación del componente polarizado (ánodo hacia mayor potencial, cátodo hacia GND).',
+  'V-4':
+    'Invierte la orientación del componente polarizado (ánodo hacia mayor potencial, cátodo hacia GND).',
   'V-5': 'Conecta los terminales requeridos faltantes para cerrar el lazo de corriente.',
   'V-6': 'Reduce la tensión de la fuente o añade un divisor/regulador para no superar el límite.',
+  'V-7':
+    'Añade una resistencia limitadora, reduce la tensión o elige una carga con mayor capacidad de corriente.',
 }
 
 function resolveTargetComponent(v: Violation, project: Project | null): string | null {
@@ -80,8 +84,7 @@ const ErcOverlayPanelComponent: React.FC<ErcOverlayPanelProps> = ({
     const errs = violations.filter((v) => v.severity === 'error')
     const warns = violations.filter((v) => v.severity === 'warning')
     const sorted = [...errs, ...warns]
-    const visible =
-      filter === 'all' ? sorted : sorted.filter((v) => v.severity === filter)
+    const visible = filter === 'all' ? sorted : sorted.filter((v) => v.severity === filter)
     return { errors: errs.length, warnings: warns.length, ordered: visible }
   }, [violations, filter])
 
@@ -135,7 +138,7 @@ const ErcOverlayPanelComponent: React.FC<ErcOverlayPanelProps> = ({
           <div>
             <h2 id="erc-overlay-title">Verificación Eléctrica (ERC)</h2>
             <p id="erc-overlay-desc">
-              Análisis continuo de reglas V-1..V-6 sobre el circuito actual.
+              Análisis continuo de reglas V-1..V-7 sobre el circuito actual.
             </p>
           </div>
           <button
@@ -216,16 +219,15 @@ const ErcOverlayPanelComponent: React.FC<ErcOverlayPanelProps> = ({
                 const compObj = targetComp
                   ? project?.components.find((c) => c.id === targetComp)
                   : undefined
-                const targetName = targetComp
-                  ? formatComponentName(compObj, targetComp)
-                  : null
+                const targetName = targetComp ? formatComponentName(compObj, targetComp) : null
                 const compObjById = v.componentId
                   ? project?.components.find((c) => c.id === v.componentId)
                   : undefined
                 const componentLabel = v.componentId
                   ? formatComponentName(compObjById, v.componentId)
                   : null
-                const isSelected = activeIndex === idx || (targetComp !== null && selectedId === targetComp)
+                const isSelected =
+                  activeIndex === idx || (targetComp !== null && selectedId === targetComp)
                 return (
                   <li
                     key={`${v.rule}-${v.componentId ?? v.netId ?? idx}`}
@@ -250,7 +252,9 @@ const ErcOverlayPanelComponent: React.FC<ErcOverlayPanelProps> = ({
 
                     {(componentLabel || v.netId) && (
                       <div className="cf-erc-targets">
-                        {componentLabel && <span className="cf-erc-chip">Pieza: {componentLabel}</span>}
+                        {componentLabel && (
+                          <span className="cf-erc-chip">Pieza: {componentLabel}</span>
+                        )}
                         {v.netId && <span className="cf-erc-chip">Conexión del circuito</span>}
                       </div>
                     )}

@@ -13,8 +13,8 @@ import {
   setActiveProjectId,
 } from '@/core/projectRepository'
 import { CIRCUIT_TEMPLATES, instantiateTemplateProject } from '@/core/templates'
-import { CircuitThumbnail } from '@/features/projects/CircuitThumbnail'
 import { useNexoSession } from '@/features/nexo/session'
+import { CircuitThumbnail } from '@/features/projects/CircuitThumbnail'
 import { useSimulationStore } from '@/features/simulation/useSimulationStore'
 import { useEditorStore } from '@/lib/editor/useEditorStore'
 
@@ -23,11 +23,25 @@ export function ProjectsPage() {
   const activeProject = useEditorStore((state) => state.project)
   const [savedProjects, setSavedProjects] = useState<ProjectSummary[]>([])
   const [statusMessage, setStatusMessage] = useState<string | null>(null)
+  const [projectsError, setProjectsError] = useState<string | null>(null)
+  const [isLoadingProjects, setIsLoadingProjects] = useState(true)
+  const projectsLoadedRef = useRef(false)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   const refreshList = useCallback(async () => {
-    const items = await listProjectSummaries()
-    setSavedProjects(items)
+    if (!projectsLoadedRef.current) setIsLoadingProjects(true)
+    try {
+      const items = await listProjectSummaries()
+      setSavedProjects(items)
+      setProjectsError(null)
+      projectsLoadedRef.current = true
+    } catch {
+      setProjectsError(
+        'No pudimos cargar la lista de proyectos guardados. Revisa el almacenamiento e inténtalo de nuevo.',
+      )
+    } finally {
+      setIsLoadingProjects(false)
+    }
   }, [])
 
   useEffect(() => {
@@ -192,7 +206,15 @@ export function ProjectsPage() {
       )}
 
       <section className="nx-project-session" aria-labelledby="session-title">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '18px', minWidth: 0, flex: '1 1 320px' }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '18px',
+            minWidth: 0,
+            flex: '1 1 320px',
+          }}
+        >
           <CircuitThumbnail
             project={activeProject}
             label={`Vista previa de sesión activa: ${activeProject.name}`}
@@ -200,7 +222,11 @@ export function ProjectsPage() {
           />
           <div style={{ minWidth: 0 }}>
             <span className="nx-badge">Sesión activa</span>
-            <h2 className="nx-section-title" id="session-title" style={{ fontSize: '22px', marginTop: '6px' }}>
+            <h2
+              className="nx-section-title"
+              id="session-title"
+              style={{ fontSize: '22px', marginTop: '6px' }}
+            >
               {activeProject.name}
             </h2>
             <p className="cf-project-card__meta">
@@ -226,9 +252,25 @@ export function ProjectsPage() {
         <h2 className="nx-section-title" id="saved-projects-title" style={{ fontSize: '24px' }}>
           Mis proyectos guardados ({savedProjects.length})
         </h2>
-        {savedProjects.length === 0 ? (
+        {projectsError ? (
+          <div className="nx-empty" role="alert">
+            <p>{projectsError}</p>
+            <button
+              type="button"
+              className="nx-button nx-button-secondary"
+              onClick={() => void refreshList()}
+            >
+              Reintentar carga
+            </button>
+          </div>
+        ) : isLoadingProjects ? (
+          <p className="nx-muted" role="status" aria-busy="true" style={{ marginTop: '8px' }}>
+            Cargando proyectos guardados…
+          </p>
+        ) : savedProjects.length === 0 ? (
           <p className="nx-muted" style={{ marginTop: '8px' }}>
-            Aún no hay proyectos guardados en IndexedDB. Crea uno nuevo o abre una plantilla inferior.
+            Aún no hay proyectos guardados en IndexedDB. Crea uno nuevo o abre una plantilla
+            inferior.
           </p>
         ) : (
           <ul className="cf-project-grid">
@@ -338,7 +380,10 @@ export function ProjectsPage() {
                 >
                   Abrir y simular
                 </button>
-                <Link className="nx-button nx-button-ghost cf-btn--compact" to={`/compartido/${tpl.id}`}>
+                <Link
+                  className="nx-button nx-button-ghost cf-btn--compact"
+                  to={`/compartido/${tpl.id}`}
+                >
                   Ver ficha
                 </Link>
               </div>

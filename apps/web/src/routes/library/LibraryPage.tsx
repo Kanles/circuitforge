@@ -14,24 +14,11 @@ import { findProjectPosition } from '@/features/nexo/editorProjection'
 import { useNexoSession } from '@/features/nexo/session'
 import { useEditorStore } from '@/lib/editor/useEditorStore'
 import { CATEGORIES, CATEGORY_LABELS, searchCatalog } from '@/lib/fixtures/components'
+import { ComponentInfoTabs } from './ComponentInfoTabs'
 import '@/features/nexo/mount-controls.css'
 
 const ELECTRONIC_COUNT = COMPONENT_DEFINITIONS.filter((definition) => definition.electronic).length
 const AUXILIARY_COUNT = COMPONENT_DEFINITIONS.length - ELECTRONIC_COUNT
-
-function formatParameterDefault(parameter: {
-  kind: string
-  defaultValue: unknown
-  unit?: string | undefined
-  options?: readonly { value: string; label: string }[]
-}): string {
-  if (parameter.kind === 'boolean') return parameter.defaultValue ? 'Sí' : 'No'
-  if (parameter.kind === 'enum') {
-    const match = parameter.options?.find((option) => option.value === parameter.defaultValue)
-    return match?.label ?? String(parameter.defaultValue)
-  }
-  return `${String(parameter.defaultValue)}${parameter.unit ? ` ${parameter.unit}` : ''}`
-}
 
 export function LibraryPage() {
   const navigate = useNavigate()
@@ -47,8 +34,7 @@ export function LibraryPage() {
       : results.filter((component) => component.category === category)
   }, [query, category])
 
-  const activeItem =
-    visible.find((item) => item.typeId === selectedTypeId) ?? visible[0] ?? null
+  const activeItem = visible.find((item) => item.typeId === selectedTypeId) ?? visible[0] ?? null
   const activeDef = activeItem ? COMPONENT_INDEX.get(activeItem.typeId) : undefined
   const activeSupported = activeItem ? isEditableType(activeItem.typeId) : false
 
@@ -147,6 +133,7 @@ export function LibraryPage() {
                     <button
                       type="button"
                       className="cf-library-row"
+                      title={`${component.name}: ${component.description}`}
                       aria-current={isSelected ? 'true' : undefined}
                       onClick={() => setSelectedTypeId(component.typeId)}
                     >
@@ -170,11 +157,10 @@ export function LibraryPage() {
           </section>
 
           {activeItem && (
-            <aside
-              className="cf-library-detail"
-              aria-label={`Detalle de ${activeItem.name}`}
-            >
-              <div style={{ display: 'flex', gap: '14px', alignItems: 'center', marginBottom: '12px' }}>
+            <aside className="cf-library-detail" aria-label={`Detalle de ${activeItem.name}`}>
+              <div
+                style={{ display: 'flex', gap: '14px', alignItems: 'center', marginBottom: '12px' }}
+              >
                 <ComponentPreview
                   typeId={activeItem.typeId}
                   name={activeItem.name}
@@ -193,28 +179,14 @@ export function LibraryPage() {
                 </div>
               </div>
 
-              <p className="nx-muted">{activeItem.description}</p>
-
-              {activeDef && activeDef.parameters.length > 0 && (
-                <dl
-                  className="nx-reference-values"
-                  aria-label={`Valores de referencia de ${activeItem.name}`}
-                  style={{ marginTop: '12px' }}
-                >
-                  {activeDef.parameters.map((parameter) => (
-                    <div key={parameter.key}>
-                      <dt>{parameter.label}</dt>
-                      <dd>{formatParameterDefault(parameter)}</dd>
-                    </div>
-                  ))}
-                </dl>
+              {activeItem.typeId === BREADBOARD_TYPE_ID && (
+                <p className="nx-catalog-pins" style={{ marginTop: '12px' }}>
+                  {BREADBOARD_CONTACTS.length} puntos de inserción · {BREADBOARD_GROUPS.length}{' '}
+                  buses
+                </p>
               )}
 
-              <p className="nx-catalog-pins" style={{ marginTop: '12px' }}>
-                {activeItem.typeId === BREADBOARD_TYPE_ID
-                  ? `${BREADBOARD_CONTACTS.length} puntos de inserción · ${BREADBOARD_GROUPS.length} buses`
-                  : `Pines (${activeItem.pins.length}): ${activeItem.pins.map((pin) => pin.id).join(', ')}`}
-              </p>
+              <ComponentInfoTabs component={activeItem} />
 
               <div className="nx-page-actions" style={{ marginTop: '14px' }}>
                 <button

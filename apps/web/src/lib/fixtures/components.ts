@@ -36,6 +36,11 @@ const MAX_VOLTAGE_BY_TYPE: Readonly<Record<string, number>> = {
   servo_sg90: 6.0,
 }
 
+const MAX_CURRENT_A_BY_TYPE: Readonly<Record<string, number>> = {
+  led: 0.02,
+  fuse: 1,
+}
+
 export const CATEGORY_LABELS: Record<Category, string> = {
   passive: 'Pasivos',
   semiconductor: 'Semiconductores',
@@ -63,9 +68,11 @@ export const CATEGORIES: Category[] = [
 export const CATALOG: CatalogFixture[] = COMPONENT_DEFINITIONS.map((definition) => {
   const primary = definition.parameters.find((parameter) => parameter.kind === 'number')
   const maxVoltage = MAX_VOLTAGE_BY_TYPE[definition.typeId]
+  const maxCurrentA = MAX_CURRENT_A_BY_TYPE[definition.typeId]
   return {
     ...definition,
     ...(maxVoltage !== undefined ? { maxVoltage } : {}),
+    ...(maxCurrentA !== undefined ? { maxCurrentA } : {}),
     ...(primary
       ? {
           primaryParam: {

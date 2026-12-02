@@ -1,5 +1,5 @@
 /**
- * Implementación de las reglas V-1..V-6 (spec §5.2) y del chequeo en tiempo real.
+ * Implementación de las reglas V-1..V-7 (spec §5.2) y del chequeo en tiempo real.
  *
  * Cada regla es una función pura `(project, catalog) => Violation[]`.
  * `validateCircuit` las recolecta. Ninguna lanza: ante datos incompletos devuelven
@@ -31,6 +31,7 @@ export const RULE_MESSAGES: Record<RuleId, string> = {
   'V-4': 'Polaridad invertida',
   'V-5': 'Componente sin conectar por completo',
   'V-6': 'Tensión por encima del máximo del pin',
+  'V-7': 'Sobrecorriente en un componente',
 }
 
 /** Severidad de cada regla: solo V-1 bloquea (spec §5.2). */
@@ -41,6 +42,7 @@ export const RULE_SEVERITY: Record<RuleId, Severity> = {
   'V-4': 'warning',
   'V-5': 'warning',
   'V-6': 'warning',
+  'V-7': 'warning',
 }
 
 /** Construye una violación con el mensaje y la severidad canónicos. */
@@ -318,6 +320,33 @@ export function ruleV6(project: Project, catalog: Catalog): Violation[] {
   return out
 }
 
+/** V-7 (warning): corriente de rama por encima del valor seguro publicado. */
+export function ruleV7(input: Project, catalog: Catalog): Violation[] {
+  const measurements = (input as ProjectWithVoltages).componentCurrents
+  if (!measurements) return []
+  const out: Violation[] = []
+  for (const component of input.components) {
+    const entry = catalog.get(component.typeId)
+    const current = measurements[component.id]
+    if (
+      !entry ||
+      typeof entry.maxCurrentA !== 'number' ||
+      !Number.isFinite(entry.maxCurrentA) ||
+      entry.maxCurrentA <= 0 ||
+      typeof current !== 'number' ||
+      !Number.isFinite(current) ||
+      Math.abs(current) <= entry.maxCurrentA
+    ) {
+      continue
+    }
+    out.push({
+      ...violation('V-7', { componentId: component.id }),
+      message: `La corriente calculada (${Math.abs(current).toFixed(3)} A) supera el límite seguro (${entry.maxCurrentA} A).`,
+    })
+  }
+  return out
+}
+
 /** Todas las reglas, en orden determinista de ejecución. */
 const RULES: readonly ((project: Project, catalog: Catalog) => Violation[])[] = [
   ruleV1,
@@ -326,6 +355,7 @@ const RULES: readonly ((project: Project, catalog: Catalog) => Violation[])[] = 
   ruleV4,
   ruleV5,
   ruleV6,
+  ruleV7,
 ] as const
 
 /**
@@ -336,7 +366,10 @@ const RULES: readonly ((project: Project, catalog: Catalog) => Violation[])[] = 
  * @returns Lista de violaciones, ordenadas por severidad (`error` primero) y luego
  *          por regla. Nunca lanza.
  */
-export function validateCircuit(input: Project | ProjectWithVoltages, catalog: Catalog): Violation[] {
+export function validateCircuit(
+  input: Project | ProjectWithVoltages,
+  catalog: Catalog,
+): Violation[] {
   let project = input
   if (project.components.length === 0 && project.nets.length === 0) return []
   if (

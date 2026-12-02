@@ -1,5 +1,5 @@
 /**
- * @circuitforge/web — Store atómico y desacoplado de diagnósticos ERC (V-1..V-6).
+ * @circuitforge/web — Store atómico y desacoplado de diagnósticos ERC (V-1..V-7).
  *
  * Mantiene la lista de violaciones eléctricas fuera del ciclo de renderizado
  * principal de React para permitir actualizaciones sin re-renderizar el editor 3D.
@@ -14,7 +14,11 @@ export interface ErcState {
   violations: readonly Violation[]
   violationsCount: number
   hasError: boolean
-  syncWithProject: (project: Project | null, netVoltages?: Readonly<Record<string, number>>) => void
+  syncWithProject: (
+    project: Project | null,
+    netVoltages?: Readonly<Record<string, number>>,
+    componentCurrents?: Readonly<Record<string, number>>,
+  ) => void
   reset: () => void
 }
 
@@ -23,13 +27,19 @@ export const useErcStore = create<ErcState>((set) => ({
   violationsCount: 0,
   hasError: false,
 
-  syncWithProject: (project, netVoltages) => {
+  syncWithProject: (project, netVoltages, componentCurrents) => {
     if (!project) {
       set({ violations: [], violationsCount: 0, hasError: false })
       return
     }
     const violations = validateCircuit(
-      netVoltages ? { ...project, netVoltages } : project,
+      netVoltages || componentCurrents
+        ? {
+            ...project,
+            ...(netVoltages ? { netVoltages: { ...netVoltages } } : {}),
+            ...(componentCurrents ? { componentCurrents: { ...componentCurrents } } : {}),
+          }
+        : project,
       CATALOG_INDEX,
     )
     const violationsCount = violations.length
