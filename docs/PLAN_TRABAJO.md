@@ -61,6 +61,7 @@ Registrar en cada fila el comando ejecutado, salida resumida y fecha. No marcar 
 |---|---|---|---|
 | E1 | Añadir brillo y color editables a los LED con efecto en la escena 3D | El Inspector ofrece opciones de color y nivel de brillo con límites; el parámetro persiste en el proyecto y el modelo cambia su emisión/luz al actualizarse o simular. Pruebas validan color e intensidad. | Verificado: el control genérico de parámetros valida límites y la prueba `actuator3d` comprueba azul, brillo 1.5× y luz puntual. |
 | E2 | Añadir sección de suscripción sin pasarela de pago | La portada muestra plan gratuito y CircuitForge Plus, precio «por definir», estado próximo y ningún checkout/cobro activo. | Verificado por SSR: Plus muestra precio pendiente y CTA deshabilitado; no hay integración de pagos. |
+| E3 | Mostrar alimentación permanente de microcontroladores en el editor | Si el circuito contiene una placa MCU, aparece un único botón naranja accesible que indica alimentación activa y enfoca la primera placa al pulsarlo; el solver entrega el riel nominal permanente de cada modelo soportado. Sin MCU, no aparece botón. | Verificado: pruebas de interfaz para presencia/ausencia, pruebas del solver para Arduino UNO/Nano, ESP32, Raspberry Pi Pico y ATtiny85. `node scripts/verify.mjs`: 8/8 gates y 1,240 pruebas web pasan; build y bundle correctos. |
 
 ### Evidencia del checkpoint Fase 1 (2026-12-01)
 
@@ -88,3 +89,10 @@ Registrar en cada fila el comando ejecutado, salida resumida y fecha. No marcar 
 - `node scripts/verify.mjs`: 8/8 gates; suite web 1,233 pruebas, build y presupuesto correctos.
 - LED: parámetros de color e intensidad editables en el Inspector; la escena aplica el tono elegido y escala el halo/la luz puntual según el brillo y la corriente del solver.
 - Planes: portada muestra Laboratorio gratis y CircuitForge Plus con precio por definir; la suscripción está deshabilitada hasta configurar pagos. Carga crítica: 114.37 KB gzip / 200 KB.
+
+### Checkpoint E3 — alimentación permanente (2026-12-02)
+
+- Se agregó un botón naranja accesible en la cabecera del editor cuando existe al menos un microcontrolador. Indica «Alimentado» o el número de placas y, al activarlo, selecciona y localiza la primera placa; no tiene función de apagado.
+- El solver modela el riel de salida con perfiles centralizados: Arduino UNO/Nano y ATtiny85 a 5 V; ESP32 y Raspberry Pi Pico a 3.3 V. Esto representa una fuente ideal permanente para el modelo educativo.
+- Criterios: el botón se oculta sin MCU y aparece con MCU; la prueba eléctrica verifica fuente y voltaje para los cinco modelos. Ambos verificados.
+- `node scripts/verify.mjs`: 8/8 gates; web 1,240 pruebas, netlist 62, solver 59, validación 51; TypeScript y build pasan. Carga crítica: 114.48 KB gzip / 200 KB.
