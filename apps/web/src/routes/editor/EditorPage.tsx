@@ -10,7 +10,11 @@ import {
   useState,
 } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { CIRCUIT_TEMPLATES, findCircuitTemplate, instantiateTemplateProject } from '@/core/templates'
+import {
+  CIRCUIT_TEMPLATES,
+  findCircuitTemplate,
+  instantiateTemplateProject,
+} from '@/core/templates'
 import { useAutoSaveProject } from '@/core/useAutoSaveProject'
 import { resolveShortcut, toKeyEventLike } from '@/features/editor/canvas/keyboardShortcuts'
 import { EditorCatalogDrawer } from '@/features/editor/components/EditorCatalogDrawer'
@@ -91,6 +95,17 @@ const WiringGuideOverlay = lazy(() =>
     default: m.WiringGuideOverlay,
   })),
 )
+const FirmwareConsole = lazy(() =>
+  import('@/features/simulation/FirmwareConsole').then((m) => ({ default: m.FirmwareConsole })),
+)
+const FirmwareCodeEditor = lazy(() =>
+  import('@/features/simulation/FirmwareCodeEditor').then((m) => ({
+    default: m.FirmwareCodeEditor,
+  })),
+)
+const OnboardingGuide = lazy(() =>
+  import('@/features/nexo/OnboardingGuide').then((m) => ({ default: m.OnboardingGuide })),
+)
 
 function isEditableTarget(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null
@@ -129,7 +144,9 @@ export function EditorPage() {
   const draggingCatalogTypeRef = useRef<string | null>(null)
   const lastPointerRef = useRef<{ x: number; y: number } | null>(null)
   const placementDownRef = useRef<{ x: number; y: number } | null>(null)
-  const [projectionMode, setProjectionMode] = useState<'perspective' | 'orthographic'>('perspective')
+  const [projectionMode, setProjectionMode] = useState<'perspective' | 'orthographic'>(
+    'perspective',
+  )
   const catalogRef = useRef<HTMLElement>(null)
   const toolsRef = useRef<HTMLElement>(null)
   const catalogTriggerRef = useRef<HTMLButtonElement | null>(null)
@@ -203,6 +220,7 @@ export function EditorPage() {
   const ratio = useNexoSession((s) => s.splitRatio)
 
   const isSimRunning = useSimulationStore((s) => s.isRunning)
+  const simulationResult = useSimulationStore((s) => s.result)
   const simError = useSimulationStore((s) => s.error)
   const toggleSimulation = useSimulationStore((s) => s.toggleSimulation)
   const executeSimulation = useSimulationStore((s) => s.execute)
@@ -214,6 +232,7 @@ export function EditorPage() {
   const lastSolvedRef = useRef<{
     fingerprint: string
     voltages: Readonly<Record<string, number>>
+    currents: Readonly<Record<string, number>>
   } | null>(null)
   const electricalFingerprint = useMemo(
     () => (snapshot?.project ? computeElectricalFingerprint(snapshot.project) : ''),
@@ -237,15 +256,27 @@ export function EditorPage() {
     }
 
     if (lastSolvedRef.current?.fingerprint === electricalFingerprint) {
-      useErcStore.getState().syncWithProject(proj, lastSolvedRef.current.voltages)
+      useErcStore
+        .getState()
+        .syncWithProject(proj, lastSolvedRef.current.voltages, lastSolvedRef.current.currents)
       return
     }
 
     void executeSimulation(proj).then((res) => {
       if (cancelled) return
       if (res.ok) {
-        lastSolvedRef.current = { fingerprint: electricalFingerprint, voltages: res.voltages }
-        useErcStore.getState().syncWithProject(proj, res.voltages)
+        const currents = Object.fromEntries(
+          proj.components.flatMap((component) => {
+            const current = res.currents[component.id] ?? res.currents[`${component.id}_vd`]
+            return current === undefined ? [] : [[component.id, current]]
+          }),
+        )
+        lastSolvedRef.current = {
+          fingerprint: electricalFingerprint,
+          voltages: res.voltages,
+          currents,
+        }
+        useErcStore.getState().syncWithProject(proj, res.voltages, currents)
       } else {
         lastSolvedRef.current = null
         useErcStore.getState().syncWithProject(proj)
@@ -257,6 +288,7 @@ export function EditorPage() {
   }, [isSimRunning, electricalFingerprint, snapshot?.project, executeSimulation])
 
   const setCode = useNexoSession((s) => s.setCode)
+  const setSerialOutput = useNexoSession((s) => s.setSerialOutput)
   const setNotes = useNexoSession((s) => s.setNotes)
   const setView = useNexoSession((s) => s.setView)
   const setSplitRatio = useNexoSession((s) => s.setSplitRatio)
@@ -332,7 +364,9 @@ export function EditorPage() {
     setInspectedCatalogTypeId(typeId)
     setPendingPlacement({ typeId, rotation: 0, valid: true })
     const name = CATALOG_INDEX.get(typeId)?.name ?? typeId
-    setMessage(`Modo colocación: haz clic en el lienzo 3D para situar ${name} (R rota, Esc cancela).`)
+    setMessage(
+      `Modo colocación: haz clic en el lienzo 3D para situar ${name} (R rota, Esc cancela).`,
+    )
   }, [])
 
   const requestWireDisconnect = useCallback((wireId: string) => {
@@ -506,7 +540,8 @@ export function EditorPage() {
         requestWireDisconnect(selectedWireId)
         return
       }
-      const plainHandler = !mod && !event.altKey ? plainKeyHandlers[event.key.toLowerCase()] : undefined
+      const plainHandler =
+        !mod && !event.altKey ? plainKeyHandlers[event.key.toLowerCase()] : undefined
       if (plainHandler) {
         plainHandler()
         return
@@ -603,6 +638,29 @@ export function EditorPage() {
 
   return (
     <div className={`nexo-app nexo-app-editor${zenMode ? ' is-zen' : ''}`} data-theme="light">
+      {new URLSearchParams(location.search).get('from') === 'lecciones' && (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+            padding: '8px 16px',
+            background: '#eff6ff',
+            color: '#1e3a8a',
+            fontSize: 13,
+          }}
+        >
+          <span>Estás trabajando en una lección; el circuito se guarda automáticamente.</span>
+          <button
+            type="button"
+            className="nx-button nx-button-secondary"
+            onClick={() => navigate('/lecciones')}
+          >
+            Volver a lecciones
+          </button>
+        </div>
+      )}
       <EditorHeader
         projectName={project?.name ?? 'Circuito sin título'}
         onRenameProject={(name) => useEditorStore.getState().renameProject(name)}
@@ -614,7 +672,11 @@ export function EditorPage() {
         view={view}
         onViewChange={(newView) => {
           useNexoSession.getState().continueWork()
-          if (newView === 'split' && (!canShowSplit(centerWidth) || centerWidth < 1050) && catalogOpen) {
+          if (
+            newView === 'split' &&
+            (!canShowSplit(centerWidth) || centerWidth < 1050) &&
+            catalogOpen
+          ) {
             setCatalogOpen(false)
           }
           setView(newView)
@@ -739,6 +801,16 @@ export function EditorPage() {
           }}
           onFocusComponent={(id) => sceneRef.current?.locateProject(id)}
         />
+        <Suspense fallback={null}>
+          <OnboardingGuide
+            componentCount={project?.components.length ?? 0}
+            connectionCount={wires.length}
+            simulationComplete={Boolean(simulationResult?.ok)}
+            onAddComponent={() => setCatalogOpen(true)}
+            onConnect={() => setActiveCadTool('wire')}
+            onSimulate={() => project && toggleSimulation(project)}
+          />
+        </Suspense>
 
         <div className="nx-editor-center" ref={centerRef}>
           <div className="nx-split">
@@ -837,7 +909,12 @@ export function EditorPage() {
                   return
                 }
                 e.preventDefault()
-                const res = sceneRef.current?.setPlacementPreview(droppedType, e.clientX, e.clientY, 0)
+                const res = sceneRef.current?.setPlacementPreview(
+                  droppedType,
+                  e.clientX,
+                  e.clientY,
+                  0,
+                )
                 sceneRef.current?.setPlacementPreview(null)
                 if (res?.valid) {
                   controllerRef.current?.add(droppedType, res.position, 0, res.mountTarget)
@@ -886,7 +963,8 @@ export function EditorPage() {
               {!snapshot?.wiring.pending && (project?.components.length ?? 0) === 0 && (
                 <section className="cf-cad-empty-strip" aria-label="Inicio rápido">
                   <span className="cf-cad-empty-msg">
-                    Arrastra piezas del catálogo, pulsa <kbd className="cf-kbd">Ctrl+K</kbd> o inicia con una plantilla:
+                    Arrastra piezas del catálogo, pulsa <kbd className="cf-kbd">Ctrl+K</kbd> o
+                    inicia con una plantilla:
                   </span>
                   <div className="cf-cad-empty-actions">
                     <button
@@ -1080,17 +1158,22 @@ export function EditorPage() {
                 </div>
               </header>
 
-              <textarea
-                className="nx-code-textarea"
-                aria-label="Código fuente C++ de firmware"
-                value={code}
-                onChange={(e) => {
-                  useNexoSession.getState().continueWork()
-                  setCode(e.target.value)
-                }}
-                placeholder="// Escribe aquí el sketch de Arduino o ESP32..."
-                spellCheck={false}
-              />
+              <Suspense fallback={<div role="status">Preparando editor de código…</div>}>
+                <FirmwareCodeEditor
+                  code={code}
+                  onChange={(nextCode) => {
+                    useNexoSession.getState().continueWork()
+                    setCode(nextCode)
+                  }}
+                />
+              </Suspense>
+              <Suspense fallback={<div role="status">Preparando monitor serial…</div>}>
+                <FirmwareConsole
+                  code={code}
+                  onUseExample={setCode}
+                  onSerialOutput={setSerialOutput}
+                />
+              </Suspense>
             </section>
           </div>
         </div>
@@ -1145,7 +1228,9 @@ export function EditorPage() {
         <EditorStatusBar
           activeTool={activeCadTool}
           selectedId={snapshot?.selectedId ?? null}
-          selectedLabel={selected ? (CATALOG_INDEX.get(selected.typeId)?.name ?? selected.id) : null}
+          selectedLabel={
+            selected ? (CATALOG_INDEX.get(selected.typeId)?.name ?? selected.id) : null
+          }
           hasPendingWire={Boolean(snapshot?.wiring.pending)}
           ercViolationsCount={ercViolationsCount}
           hasErcError={hasErcError}

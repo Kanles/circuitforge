@@ -14,6 +14,9 @@ const LibraryPage = lazy(() =>
 const ProjectsPage = lazy(() =>
   import('@/routes/projects/ProjectsPage').then((m) => ({ default: m.ProjectsPage })),
 )
+const LessonsPage = lazy(() =>
+  import('@/routes/lessons/LessonsPage').then((m) => ({ default: m.LessonsPage })),
+)
 const SharedPage = lazy(() =>
   import('@/routes/shared/SharedPage').then((m) => ({ default: m.SharedPage })),
 )
@@ -83,6 +86,15 @@ export const router = createBrowserRouter([
         element: (
           <Suspense fallback={<RouteFallback />}>
             <ProjectsPage />
+          </Suspense>
+        ),
+      },
+      {
+        path: 'lecciones',
+        errorElement: <RouteError />,
+        element: (
+          <Suspense fallback={<RouteFallback />}>
+            <LessonsPage />
           </Suspense>
         ),
       },

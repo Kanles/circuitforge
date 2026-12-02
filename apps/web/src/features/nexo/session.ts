@@ -14,11 +14,14 @@ export interface HelpState {
 export interface NexoSession {
   code: string
   notes: string
+  serialOutput: string
   view: NexoView
   splitRatio: number
   help: HelpState
   setCode: (code: string) => void
   setNotes: (notes: string) => void
+  setSerialOutput: (line: string) => void
+  clearSerialOutput: () => void
   setView: (view: NexoView) => void
   setSplitRatio: (ratio: number) => void
   notifyHelp: (context: HelpContext) => void
@@ -30,6 +33,15 @@ export interface NexoSession {
 }
 
 const SPLIT_RATIO_KEY = 'circuitforge:splitRatio'
+const SERIAL_OUTPUT_KEY = 'circuitforge:last-serial-output'
+
+function readSerialOutput(): string {
+  try {
+    return window.localStorage.getItem(SERIAL_OUTPUT_KEY) ?? ''
+  } catch {
+    return ''
+  }
+}
 
 function readInitialSplitRatio(): number {
   try {
@@ -45,6 +57,7 @@ function readInitialSplitRatio(): number {
 export const useNexoSession = create<NexoSession>((set) => ({
   code: '',
   notes: '',
+  serialOutput: readSerialOutput(),
   view: 'mount',
   splitRatio: readInitialSplitRatio(),
   help: {
@@ -56,6 +69,24 @@ export const useNexoSession = create<NexoSession>((set) => ({
   },
   setCode: (code) => set({ code }),
   setNotes: (notes) => set({ notes }),
+  setSerialOutput: (line) =>
+    set((state) => {
+      const serialOutput = `${state.serialOutput}\n${line}`.slice(-12_000)
+      try {
+        window.localStorage.setItem(SERIAL_OUTPUT_KEY, serialOutput)
+      } catch {
+        // The serial monitor remains useful when browser storage is unavailable.
+      }
+      return { serialOutput }
+    }),
+  clearSerialOutput: () => {
+    try {
+      window.localStorage.removeItem(SERIAL_OUTPUT_KEY)
+    } catch {
+      // The serial monitor remains useful when browser storage is unavailable.
+    }
+    set({ serialOutput: '' })
+  },
   setView: (view) => set({ view }),
   setSplitRatio: (ratio) => {
     if (!Number.isFinite(ratio)) return

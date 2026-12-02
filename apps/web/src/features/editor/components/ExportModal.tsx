@@ -3,6 +3,7 @@ import { exportBomCsv, exportSpiceNetlist } from '@circuitforge/solver'
 import type React from 'react'
 import { useEffect, useMemo, useState } from 'react'
 import { createProjectBundle } from '@/core/projectRepository'
+import { generateFirmwareSketch } from '@/features/simulation/firmwareExport'
 
 export interface ExportModalProps {
   open: boolean
@@ -29,7 +30,8 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   firmwareCode,
   notes,
 }) => {
-  const [tab, setTab] = useState<'cir' | 'bom' | 'json'>('cir')
+  const [tab, setTab] = useState<'cir' | 'bom' | 'ino' | 'json'>('cir')
+  const [copyMessage, setCopyMessage] = useState('')
 
   useEffect(() => {
     if (!open) return
@@ -47,6 +49,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     if (!open) return ''
     if (tab === 'cir') return exportSpiceNetlist(project).netlist
     if (tab === 'bom') return exportBomCsv(project)
+    if (tab === 'ino') return generateFirmwareSketch(project, firmwareCode)
     return JSON.stringify(createProjectBundle(project, firmwareCode, notes), null, 2)
   }, [open, tab, project, firmwareCode, notes])
 
@@ -77,6 +80,13 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         </div>
 
         <div className="cf-dock-tabs" style={{ padding: '0 0 10px', borderBottom: 0 }}>
+          <button
+            type="button"
+            className={`cf-dock-tab${tab === 'ino' ? ' is-active' : ''}`}
+            onClick={() => setTab('ino')}
+          >
+            Código Arduino (.ino)
+          </button>
           <button
             type="button"
             className={`cf-dock-tab${tab === 'cir' ? ' is-active' : ''}`}
@@ -115,17 +125,48 @@ export const ExportModal: React.FC<ExportModalProps> = ({
           {previewText}
         </pre>
 
+        {copyMessage && <p role="status">{copyMessage}</p>}
         <div className="nx-page-actions" style={{ marginTop: '12px', justifyContent: 'flex-end' }}>
+          <button
+            type="button"
+            className="nx-button nx-button-secondary"
+            onClick={() => {
+              void (async () => {
+                try {
+                  if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable')
+                  await navigator.clipboard.writeText(previewText)
+                  setCopyMessage('Contenido copiado al portapapeles.')
+                } catch {
+                  setCopyMessage(
+                    'No se pudo copiar. Selecciona y copia el contenido de la vista previa.',
+                  )
+                }
+              })()
+            }}
+          >
+            Copiar contenido
+          </button>
           <button
             type="button"
             className="nx-button nx-button-primary"
             onClick={() => {
-              if (tab === 'cir') downloadText(`${slug}.cir`, previewText, 'text/plain;charset=utf-8')
-              else if (tab === 'bom') downloadText(`${slug}-bom.csv`, previewText, 'text/csv;charset=utf-8')
+              if (tab === 'cir')
+                downloadText(`${slug}.cir`, previewText, 'text/plain;charset=utf-8')
+              else if (tab === 'bom')
+                downloadText(`${slug}-bom.csv`, previewText, 'text/csv;charset=utf-8')
+              else if (tab === 'ino')
+                downloadText(`${slug}.ino`, previewText, 'text/x-c++src;charset=utf-8')
               else downloadText(`${slug}.circuitforge.json`, previewText, 'application/json')
             }}
           >
-            Descargar {tab === 'cir' ? '.cir' : tab === 'bom' ? '.csv' : '.circuitforge.json'}
+            Descargar{' '}
+            {tab === 'cir'
+              ? '.cir'
+              : tab === 'bom'
+                ? '.csv'
+                : tab === 'ino'
+                  ? '.ino'
+                  : '.circuitforge.json'}
           </button>
         </div>
       </div>

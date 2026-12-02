@@ -1,0 +1,115 @@
+.cf-lessons {
+  max-width: 1100px;
+}
+.cf-lessons__progress {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 18px 20px;
+  margin: 22px 0;
+  border: 1px solid var(--cf-border, #dbe3ed);
+  border-radius: 14px;
+  background: var(--cf-surface, #fff);
+}
+.cf-lessons__progress div {
+  display: grid;
+  gap: 4px;
+}
+.cf-lessons__progress span,
+.cf-lessons__footnote {
+  color: var(--cf-text-secondary, #64748b);
+  font-size: 13px;
+}
+.cf-lessons__progress progress {
+  width: min(38%, 260px);
+  accent-color: var(--cf-accent, #2563eb);
+}
+.cf-lessons__message {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #eff6ff;
+  color: #1e3a8a;
+}
+.cf-lessons__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr));
+  gap: 16px;
+  padding: 0;
+  list-style: none;
+}
+.cf-lessons__card {
+  padding: 20px;
+  border: 1px solid var(--cf-border, #dbe3ed);
+  border-radius: 16px;
+  background: var(--cf-surface, #fff);
+}
+.cf-lessons__card-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.cf-lessons__number {
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-weight: 700;
+}
+.cf-lessons__card h2 {
+  margin: 2px 0 0;
+  font-size: 19px;
+}
+.cf-lessons__card .cf-eyebrow {
+  margin: 0;
+  color: var(--cf-text-secondary, #64748b);
+  font-size: 12px;
+}
+.cf-lessons__status {
+  margin-left: auto;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.cf-lessons__status[data-status="completed"] {
+  background: #dcfce7;
+  color: #166534;
+}
+.cf-lessons__status[data-status="in-progress"] {
+  background: #fef3c7;
+  color: #92400e;
+}
+.cf-lessons__criterion {
+  color: var(--cf-text-secondary, #475569);
+  font-size: 14px;
+}
+.cf-lessons__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.cf-lessons__footnote {
+  margin-top: 16px;
+}
+@media (max-width: 600px) {
+  .cf-lessons__progress {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .cf-lessons__progress progress {
+    width: 100%;
+  }
+  .cf-lessons__card-heading {
+    align-items: flex-start;
+  }
+  .cf-lessons__status {
+    font-size: 11px;
+  }
+}
