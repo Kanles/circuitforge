@@ -8,6 +8,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { SegmentedControl, type SegmentedOption } from './SegmentedControl'
+import { MicrocontrollerPowerButton } from './MicrocontrollerPowerButton'
 
 export interface EditorHeaderProps {
   projectName: string
@@ -41,6 +42,8 @@ export interface EditorHeaderProps {
   wiringPending?: { componentId: string; pinId: string } | null | undefined
   onCancelWiring?: (() => void) | undefined
   toolsTriggerRef?: React.RefObject<HTMLButtonElement | null> | undefined
+  microcontrollerStatus?: { name: string; count: number } | null | undefined
+  onLocateMicrocontroller?: (() => void) | undefined
 }
 
 const ProjectTitleEditor: React.FC<{
@@ -157,6 +160,8 @@ const EditorHeaderComponent: React.FC<EditorHeaderProps> = ({
   wiringPending,
   onCancelWiring,
   toolsTriggerRef,
+  microcontrollerStatus,
+  onLocateMicrocontroller,
 }) => {
   const viewOptions: readonly SegmentedOption<'mount' | 'code' | 'split'>[] = [
     {
@@ -252,6 +257,11 @@ const EditorHeaderComponent: React.FC<EditorHeaderProps> = ({
       </div>
 
       <div className="nx-actions">
+        <MicrocontrollerPowerButton
+          status={microcontrollerStatus}
+          onLocate={onLocateMicrocontroller}
+        />
+
         <button
           type="button"
           className={`nx-button nx-button-primary nx-sim-toolbar-btn${simError ? ' is-error' : isSimRunning ? ' active' : ''}`}

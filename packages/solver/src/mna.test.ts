@@ -13,7 +13,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { Project } from '@circuitforge/netlist'
-import { createEmptyProject, connectPins } from '@circuitforge/netlist'
+import { COMPONENT_INDEX, MCU_POWER_PROFILES, createEmptyProject, connectPins } from '@circuitforge/netlist'
 import { solveDC } from './mna.js'
 import type { SolverResult } from './mna.js'
 
@@ -54,6 +54,35 @@ function relError(actual: number, expected: number): number {
   if (expected === 0) return Math.abs(actual)
   return Math.abs((actual - expected) / expected)
 }
+
+describe('solveDC – alimentación permanente de microcontroladores', () => {
+  for (const [typeId, profile] of Object.entries(MCU_POWER_PROFILES)) {
+    it(`mantiene alimentado ${typeId} a ${profile.voltage} V`, () => {
+      const definition = COMPONENT_INDEX.get(typeId)
+      expect(definition).toBeDefined()
+      let project = createEmptyProject('test', typeId)
+      project = {
+        ...project,
+        components: [{
+          id: 'MCU1',
+          typeId,
+          position: { x: 0, y: 0, rotation: 0 },
+          params: {},
+          pins: definition!.pins.map((pin) => ({ pinId: pin.id, type: pin.type, netId: null })),
+        }],
+      }
+
+      const result = expectOk(solveDC(project))
+      expect(result.sourceIds).toContain('MCU1_power')
+      const powerPinIndex = definition!.pins.findIndex((pin) => pin.id === profile.positivePin)
+      const groundPinIndex = definition!.pins.findIndex((pin) => pin.id === profile.groundPin)
+      expect(powerPinIndex).toBeGreaterThanOrEqual(0)
+      expect(groundPinIndex).toBeGreaterThanOrEqual(0)
+      const voltage = result.voltages[`__virtual_${powerPinIndex}`]! - result.voltages[`__virtual_${groundPinIndex}`]!
+      expect(voltage).toBeCloseTo(profile.voltage, 5)
+    })
+  }
+})
 
 // ─── Tests ────────────────────────────────────────────────────────────
 

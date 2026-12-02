@@ -123,6 +123,15 @@ export const LED_DEFAULT_COLOR = 'Rojo'
 export const LED_DEFAULT_BRIGHTNESS = 1
 export const LED_MIN_BRIGHTNESS = 0.1
 export const LED_MAX_BRIGHTNESS = 1.5
+
+/** Alimentación lógica permanente asumida por el modelo educativo del solver. */
+export const MCU_POWER_PROFILES = {
+  arduino_uno: { positivePin: '5V', groundPin: 'GND', voltage: 5 },
+  arduino_nano: { positivePin: '5V', groundPin: 'GND1', voltage: 5 },
+  esp32: { positivePin: '3V3', groundPin: 'GND', voltage: 3.3 },
+  raspberry_pi_pico: { positivePin: '3V3', groundPin: 'GND1', voltage: 3.3 },
+  attiny85: { positivePin: 'VCC', groundPin: 'GND', voltage: 5 },
+} as const
 function define(
   typeId: string,
   name: string,

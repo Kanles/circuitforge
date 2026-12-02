@@ -26,6 +26,7 @@ export {
   LED_DEFAULT_BRIGHTNESS,
   LED_DEFAULT_COLOR,
   LED_MAX_BRIGHTNESS,
+  MCU_POWER_PROFILES,
   LED_MIN_BRIGHTNESS,
   validateParameterValue,
 } from './componentRegistry.js'

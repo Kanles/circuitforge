@@ -26,6 +26,8 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.2.5",
+    "docx": "^9.16.2",
+    "markdown-it": "^15.0.3",
     "rimraf": "^6.0.1",
     "turbo": "^2.5.8",
     "typescript": "^5.9.3"

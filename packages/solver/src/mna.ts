@@ -25,7 +25,7 @@
  */
 
 import type { Component, PinEndpoint, Project } from '@circuitforge/netlist'
-import { COMPONENT_INDEX } from '@circuitforge/netlist'
+import { COMPONENT_INDEX, MCU_POWER_PROFILES } from '@circuitforge/netlist'
 import { getInternalContactPairs } from '@circuitforge/netlist'
 import { computeLdrResistance, computeNtcResistance } from './behavioral.js'
 import { solve, zeros, zeroVec } from './matrix.js'
@@ -146,6 +146,17 @@ function extractElements(project: Project, pinNet: Map<string, string>): Element
   for (const comp of project.components) {
     const def = COMPONENT_INDEX.get(comp.typeId)
     if (!def) continue
+
+    const mcuPower = MCU_POWER_PROFILES[comp.typeId as keyof typeof MCU_POWER_PROFILES]
+    if (mcuPower) {
+      elements.push({
+        kind: 'vsource',
+        id: `${comp.id}_power`,
+        nodePos: nodeOf(pinNet, comp.id, mcuPower.positivePin),
+        nodeNeg: nodeOf(pinNet, comp.id, mcuPower.groundPin),
+        voltage: mcuPower.voltage,
+      })
+    }
 
     switch (comp.typeId) {
       // ── Passive two-terminal resistive ──────────────────────
@@ -458,17 +469,6 @@ function extractElements(project: Project, pinNet: Map<string, string>): Element
             nodeB: nodeOf(pinNet, comp.id, b),
           })
         }
-        break
-      }
-
-      // ── MCU power pins: modeled as ideal current sinks ──────
-      case 'arduino_uno': {
-        // Arduino 5V supply → modeled as voltage source when
-        // the solver detects it's a source. For now, skip.
-        break
-      }
-
-      case 'esp32': {
         break
       }
 

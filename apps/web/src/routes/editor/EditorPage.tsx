@@ -299,6 +299,10 @@ export function EditorPage() {
   const project = snapshot?.project
   const selected = project?.components.find((c) => c.id === snapshot?.selectedId)
   const fixture = selected ? CATALOG_INDEX.get(selected.typeId) : undefined
+  const microcontrollers = project?.components.filter(
+    (component) => CATALOG_INDEX.get(component.typeId)?.category === 'mcu',
+  ) ?? []
+  const firstMicrocontroller = microcontrollers[0]
   const wires = project?.wires ?? []
   const canSplitWithAutoCollapse = canShowSplit(centerWidth + (catalogOpen ? 256 : 0))
 
@@ -663,6 +667,14 @@ export function EditorPage() {
       )}
       <EditorHeader
         projectName={project?.name ?? 'Circuito sin título'}
+        microcontrollerStatus={firstMicrocontroller ? {
+          name: CATALOG_INDEX.get(firstMicrocontroller.typeId)?.name ?? firstMicrocontroller.typeId,
+          count: microcontrollers.length,
+        } : null}
+        onLocateMicrocontroller={firstMicrocontroller ? () => {
+          useEditorStore.getState().selectComponent(firstMicrocontroller.id)
+          sceneRef.current?.locateProject(firstMicrocontroller.id)
+        } : undefined}
         onRenameProject={(name) => useEditorStore.getState().renameProject(name)}
         stats={{
           pieces: project?.components.length ?? 0,
