@@ -31,6 +31,21 @@ Actualización solicitada el 2 de diciembre de 2026: controles de apariencia de 
 - Las suites existentes del solver, netlist, validación y aplicación pasan dentro de la verificación completa.
 - En la revisión anterior, el preview de producción respondió `200 text/html` en `/`, `/editor`, `/biblioteca` y `/proyectos`. No se hizo un nuevo recorrido manual visual de la interfaz tras los cambios recientes.
 
+## Carpetas modificadas
+
+Las actualizaciones documentadas en los commits `5a854f5` y `fc3146f` tocaron estas carpetas:
+
+- `apps/web/src/features/editor/components/`: botón de alimentación y pruebas.
+- `apps/web/src/routes/editor/`: detección y enfoque de microcontroladores.
+- `apps/web/src/styles/`: estilos del botón naranja.
+- `packages/netlist/src/`: perfiles de alimentación nominal centralizados.
+- `packages/solver/src/`: fuentes permanentes y pruebas de voltaje.
+- `docs/`: plan de trabajo y este reporte.
+- `docs/tecnica/`: documentación técnica y guía.
+- `docx_edit_check/`: archivos descomprimidos de revisión documental.
+
+También se actualizaron archivos de nivel raíz: `package.json`, `pnpm-lock.yaml`, `DOCUMENTACION_TECNICA.md` y documentos `.docx`.
+
 ## Qué queda pendiente y por qué
 
 - **Autenticación y proyectos por cuenta:** falta seleccionar y configurar un proveedor/backend real, junto con API, almacenamiento de usuarios y credenciales. No se agregó una autenticación simulada solo en cliente. La pregunta sigue registrada en `docs/DUDAS.md`.

@@ -96,3 +96,10 @@ Registrar en cada fila el comando ejecutado, salida resumida y fecha. No marcar 
 - El solver modela el riel de salida con perfiles centralizados: Arduino UNO/Nano y ATtiny85 a 5 V; ESP32 y Raspberry Pi Pico a 3.3 V. Esto representa una fuente ideal permanente para el modelo educativo.
 - Criterios: el botón se oculta sin MCU y aparece con MCU; la prueba eléctrica verifica fuente y voltaje para los cinco modelos. Ambos verificados.
 - `node scripts/verify.mjs`: 8/8 gates; web 1,240 pruebas, netlist 62, solver 59, validación 51; TypeScript y build pasan. Carga crítica: 114.48 KB gzip / 200 KB.
+
+#### Carpetas afectadas en los commits de esta actualización
+
+- `apps/web/src/features/editor/components/`, `apps/web/src/routes/editor/` y `apps/web/src/styles/` — botón, integración en el editor, estilos y pruebas.
+- `packages/netlist/src/` y `packages/solver/src/` — perfiles nominales y modelo MNA de alimentación permanente.
+- `docs/`, `docs/tecnica/` y `docx_edit_check/` — plan/reporte, documentación técnica y archivos de revisión documental.
+- Archivos en la raíz: `package.json`, `pnpm-lock.yaml`, `DOCUMENTACION_TECNICA.md` y documentos `.docx`.
