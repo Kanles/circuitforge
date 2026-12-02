@@ -50,7 +50,8 @@ function NexoSceneComponent({
       onDragPreview: (position) => actionsRef.current?.onDragPreview(position),
       onDragCommit: () => actionsRef.current?.onDragCommit(),
       onDragCancel: () => actionsRef.current?.onDragCancel(),
-      onPinHover: (endpoint) => actionsRef.current?.onPinHover?.(endpoint),
+      onPinHover: (endpoint, clientX, clientY) =>
+        actionsRef.current?.onPinHover?.(endpoint, clientX, clientY),
       onUpdateParameter: (componentId, key, value) =>
         actionsRef.current?.onUpdateParameter?.(componentId, key, value),
       onAutoMount: (componentId, target) => actionsRef.current?.onAutoMount?.(componentId, target),

@@ -1,0 +1,21 @@
+.cf-pin-tooltip {
+  position: fixed;
+  z-index: 1000;
+  display: grid;
+  gap: 4px;
+  width: min(280px, calc(100vw - 24px));
+  padding: 11px 13px;
+  border: 1px solid rgba(45, 212, 191, .42);
+  border-radius: 12px;
+  background: rgba(12, 27, 31, .96);
+  color: #dcebe8;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .28);
+  font: 12px/1.4 Inter, system-ui, sans-serif;
+  pointer-events: none;
+  backdrop-filter: blur(12px);
+}
+
+.cf-pin-tooltip__title { color: #72e3cf; font-size: 14px; }
+.cf-pin-tooltip__subtitle { color: #f3f8f6; font-weight: 600; }
+.cf-pin-tooltip__restriction { color: #f6c56c; }
+.cf-pin-tooltip__connection { color: #9bcfc5; padding-top: 3px; }

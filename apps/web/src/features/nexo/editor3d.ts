@@ -47,7 +47,7 @@ interface ProjectLayerOptions {
   onDragPreview: (position: { x: number; y: number }) => void
   onDragCommit: () => void
   onDragCancel: () => void
-  onPinHover?: ((endpoint: PinEndpoint | null) => void) | undefined
+  onPinHover?: ((endpoint: PinEndpoint | null, clientX?: number, clientY?: number) => void) | undefined
   onUpdateParameter?: ((componentId: string, key: string, value: ParamValue) => void) | undefined
   onAutoMount?: ((componentId: string, target: MountTarget) => void) | undefined
 }
@@ -1095,7 +1095,12 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
     refreshGeometry()
   }
 
-  function updateHoveredPin(pin: PinEndpoint, pending: PinEndpoint | null | undefined): boolean {
+  function updateHoveredPin(
+    pin: PinEndpoint,
+    pending: PinEndpoint | null | undefined,
+    clientX: number,
+    clientY: number,
+  ): boolean {
     const pinPos = anchorPoint(pin)
     if (!pinPos) return false
     snapRingMesh.position.copy(pinPos)
@@ -1109,7 +1114,7 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
       snapRingMaterial.color.set('#38bdf8')
     }
     setCanvasCursor('crosshair')
-    options.onPinHover?.(pin)
+    options.onPinHover?.(pin, clientX, clientY)
     invalidate()
     return true
   }
@@ -1119,7 +1124,7 @@ export function createProjectLayer(options: ProjectLayerOptions): ProjectLayer {
     const hit = pick(event)
     const pending = snapshot?.wiring.pending
 
-    if (hit?.pin && updateHoveredPin(hit.pin, pending)) {
+    if (hit?.pin && updateHoveredPin(hit.pin, pending, event.clientX, event.clientY)) {
       return
     }
 

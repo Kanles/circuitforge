@@ -21,6 +21,7 @@ import { EditorCatalogDrawer } from '@/features/editor/components/EditorCatalogD
 import { EditorFloatingDock } from '@/features/editor/components/EditorFloatingDock'
 import { EditorHeader } from '@/features/editor/components/EditorHeader'
 import { EditorInspectorDrawer } from '@/features/editor/components/EditorInspectorDrawer'
+import { PinTooltip } from '@/features/editor/components/PinTooltip'
 import { EditorStatusBar } from '@/features/editor/components/EditorStatusBar'
 import { type CadTool, EditorToolRail } from '@/features/editor/components/EditorToolRail'
 import { WorkspaceSplit } from '@/features/editor/workspace/WorkspaceSplit'
@@ -152,7 +153,11 @@ export function EditorPage() {
   const catalogTriggerRef = useRef<HTMLButtonElement | null>(null)
   const toolsTriggerRef = useRef<HTMLButtonElement | null>(null)
   const location = useLocation()
-  const [hoveredPin, setHoveredPin] = useState<PinEndpoint | null>(null)
+  const [hoveredPin, setHoveredPin] = useState<{
+    endpoint: PinEndpoint
+    clientX: number
+    clientY: number
+  } | null>(null)
 
   const closeDrawer = useCallback((drawer: 'catalog' | 'tools', restoreFocus = true) => {
     const panel = drawer === 'catalog' ? catalogRef.current : toolsRef.current
@@ -617,7 +622,16 @@ export function EditorPage() {
       onDragPreview: (pos) => controllerRef.current?.previewDrag(pos),
       onDragCommit: () => controllerRef.current?.commitDrag(),
       onDragCancel: () => controllerRef.current?.cancelDrag(),
-      onPinHover: (endpoint) => setHoveredPin(endpoint),
+      onPinHover: (endpoint, clientX, clientY) =>
+        setHoveredPin(
+          endpoint
+            ? {
+                endpoint,
+                clientX: clientX ?? window.innerWidth / 2,
+                clientY: clientY ?? window.innerHeight / 2,
+              }
+            : null,
+        ),
       onUpdateParameter: (componentId, key, value) => {
         controllerRef.current?.updateParameter(componentId, key, value)
       },
@@ -964,12 +978,21 @@ export function EditorPage() {
                 <Suspense fallback={null}>
                   <WiringGuideOverlay
                     pending={snapshot?.wiring.pending}
-                    hoveredPin={hoveredPin}
+                    hoveredPin={hoveredPin?.endpoint}
                     onCancel={cancel}
                     error={snapshot?.wiring.error}
                     totalWires={wires.length}
                   />
                 </Suspense>
+              )}
+
+              {hoveredPin && project && (
+                <PinTooltip
+                  endpoint={hoveredPin.endpoint}
+                  clientX={hoveredPin.clientX}
+                  clientY={hoveredPin.clientY}
+                  project={project}
+                />
               )}
 
               {!snapshot?.wiring.pending && (project?.components.length ?? 0) === 0 && (
