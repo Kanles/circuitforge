@@ -1,0 +1,131 @@
+.cf-firmware-console {
+  display: grid;
+  gap: 10px;
+  padding: 14px 18px 18px;
+  border-top: 1px solid var(--cf-hairline);
+  background: var(--cf-surface, #fff);
+}
+
+.cf-firmware-console__header,
+.cf-firmware-console__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cf-firmware-console h3,
+.cf-firmware-console p {
+  margin: 0;
+}
+
+.cf-firmware-console h3 {
+  color: var(--cf-text-strong);
+  font-size: 13px;
+}
+
+.cf-firmware-console__header p {
+  margin-top: 3px;
+  color: var(--cf-text-secondary);
+  font-size: 11px;
+}
+
+.cf-firmware-console__status,
+.cf-firmware-console__led {
+  color: var(--cf-text-secondary);
+  font: 600 11px var(--cf-font-mono);
+}
+
+.cf-firmware-console__status[data-state="running"] {
+  color: #087443;
+}
+
+.cf-firmware-console__status[data-state="error"],
+.cf-firmware-console__error {
+  color: #a62b24;
+}
+
+.cf-firmware-console__controls button {
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 1px solid var(--cf-hairline);
+  border-radius: 7px;
+  color: var(--cf-text-strong);
+  background: #fff;
+  cursor: pointer;
+  font-size: 11px;
+}
+
+.cf-firmware-console__controls button:focus-visible {
+  outline: 2px solid #246bfd;
+  outline-offset: 2px;
+}
+
+.cf-firmware-console__controls button.is-primary {
+  color: #fff;
+  border-color: #246bfd;
+  background: #246bfd;
+}
+
+.cf-firmware-console__led {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cf-firmware-console__led > span {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #8d949e;
+}
+
+.cf-firmware-console__led[data-on="true"] > span {
+  background: #20c76b;
+  box-shadow: 0 0 10px #20c76b;
+}
+
+.cf-firmware-console__output {
+  overflow: hidden;
+  border: 1px solid #252d39;
+  border-radius: 8px;
+  color: #e6edf5;
+  background: #111821;
+  font: 12px / 1.6 var(--cf-font-mono);
+}
+
+.cf-firmware-console__output-title {
+  padding: 6px 10px;
+  border-bottom: 1px solid #303a48;
+  color: #aebacc;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.cf-firmware-console__output ol {
+  max-height: 140px;
+  margin: 0;
+  padding: 7px 10px;
+  overflow: auto;
+  list-style: none;
+}
+
+.cf-firmware-console__output li {
+  display: flex;
+  gap: 12px;
+  white-space: pre-wrap;
+}
+
+.cf-firmware-console__output time {
+  color: #8290a3;
+}
+
+.cf-firmware-console__output li[data-kind="error"] span {
+  color: #ff8e87;
+}
+
+.cf-firmware-console__output li.is-empty {
+  color: #8290a3;
+}

@@ -104,13 +104,10 @@ export function RevealText({
           })
           index += word.length
           return (
-            <span
-              // biome-ignore lint/suspicious/noArrayIndexKey: la posición de la palabra es su identidad estable; el texto nunca se reordena
-              key={wordIndex}
-              style={{ display: 'inline-block', whiteSpace: 'nowrap' }}
-            >
-              {letters}
-              {wordIndex < words.length - 1 && <span>&nbsp;</span>}
+            // biome-ignore lint/suspicious/noArrayIndexKey: word order remains fixed for a given heading.
+            <span key={wordIndex}>
+              <span style={{ display: 'inline-block', whiteSpace: 'nowrap' }}>{letters}</span>
+              {wordIndex < words.length - 1 && ' '}
             </span>
           )
         })}
